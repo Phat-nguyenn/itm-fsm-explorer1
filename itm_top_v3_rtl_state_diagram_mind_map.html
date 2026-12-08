@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ITM_Top_v3 — RTL State Diagram &amp; Mind-Map Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0b1120;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .canvas-grid {
+      background-color: #0b1120;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    /* Animated flowing edge for active execution path */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -28; }
+    }
+    .edge-active-flow {
+      stroke-dasharray: 8 6;
+      animation: flowDash 0.9s linear infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+
+    .svg-node { cursor: pointer; transition: filter 0.15s ease, opacity 0.2s ease; }
+    .svg-node:hover { filter: brightness(1.18); }
+    .node-dimmed { opacity: 0.28; }
+    .edge-dimmed { opacity: 0.18; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+  <!-- ==================== TOP HEADER & TOOLBAR ==================== -->
+  <header class="glass-panel border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+    <!-- Brand + View Tabs -->
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-violet-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono font-bold text-sm text-white tracking-tight">ITM_Top_v3</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-sky-400 border border-slate-700">136 states</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-none">RTL FSM &amp; Mind-Map Visualizer</p>
+        </div>
+      </div>
+
+      <!-- 3 Mode Switcher -->
+      <nav class="flex items-center bg-slate-900/90 p-1 rounded-lg border border-slate-800">
+        <button id="tab-diagram" onclick="setView('diagram')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Sơ đồ State Diagram
+        </button>
+        <button id="tab-mindmap" onclick="setView('mindmap')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          Sơ đồ Tư duy (Mind-map)
+        </button>
+        <button id="tab-memmap" onclick="setView('memmap')" class="px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+          Bản đồ Bộ nhớ
+        </button>
+      </nav>
+    </div>
+
+    <!-- Search Box -->
+    <div class="relative w-64 sm:w-72">
+      <div class="relative">
+        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input id="search-input" type="text" placeholder="Tìm state, ID (47, 132), LUT... (/)"
+               class="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-7 py-1.5 text-xs font-mono text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+        <button id="search-clear" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">✕</button>
+      </div>
+      <div id="search-results" class="hidden absolute left-0 right-0 mt-1 max-h-80 overflow-y-auto bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-50 divide-y divide-slate-800"></div>
+    </div>
+  </header>
+
+  <!-- ==================== SIMULATOR & SUB-TOOLBAR ==================== -->
+  <div class="bg-slate-900/75 border-b border-slate-800/90 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0 text-xs">
+    <!-- Left: Breadcrumb or Mind-map actions -->
+    <div class="flex items-center gap-2">
+      <div id="breadcrumb-bar" class="flex items-center gap-1.5 font-mono text-xs"></div>
+      <div id="mindmap-actions" class="hidden items-center gap-1.5">
+        <button onclick="expandAllMindmap()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px]">Mở rộng tất cả</button>
+        <button onclick="collapseAllMindmap()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px]">Thu gọn</button>
+      </div>
+    </div>
+
+    <!-- Right: Execution Path Simulator Toggles + Block Config -->
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-[11px] text-slate-400 font-medium hidden md:inline">Mô phỏng luồng:</span>
+      <div class="flex items-center gap-1">
+        <button id="tog-enc" onclick="toggleSim('enc_mode')" class="px-2 py-1 rounded font-mono text-[11px] border transition-all">enc_mode=1</button>
+        <button id="tog-cas" onclick="toggleSim('cascade_mode')" class="px-2 py-1 rounded font-mono text-[11px] border transition-all">cascade_mode=0</button>
+        <button id="tog-pool" onclick="toggleSim('need_pool')" class="px-2 py-1 rounded font-mono text-[11px] border transition-all">need_pool=0</button>
+        <button id="tog-head" onclick="toggleSim('head_mode')" class="px-2 py-1 rounded font-mono text-[11px] border transition-all">head_mode=1</button>
+      </div>
+      <select id="block-config-select" onchange="setBlockConfig(this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-sky-300 focus:outline-none focus:border-sky-500">
+        <option value="blk01">Block 0/1 (T=1000, CH_IN=4, CH_OUT=4, CH_M=8, DT=4)</option>
+        <option value="blk23">Block 2/3 (T=500, CH_IN=4, CH_OUT=4, CH_M=8, DT=4)</option>
+        <option value="blk4">Block 4 (T=250, CH_IN=4, CH_OUT=8, CH_M=16, DT=8)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT / CENTER INTERACTIVE CANVAS -->
+    <main class="flex-1 relative overflow-hidden canvas-grid" id="canvas-wrapper">
+
+      <!-- SVG Canvas for State Diagram & Mind-map -->
+      <svg id="main-svg" class="w-full h-full block cursor-grab active:cursor-grabbing">
+        <defs>
+          <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+          </marker>
+          <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#a855f7" />
+          </marker>
+          <marker id="arrow-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#eab308" />
+          </marker>
+          <filter id="glow-active" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+          </filter>
+        </defs>
+        <g id="svg-viewport"></g>
+      </svg>
+
+      <!-- Memory Map Interactive Container (shown when view === 'memmap') -->
+      <div id="memmap-container" class="hidden absolute inset-0 overflow-y-auto p-4 sm:p-6"></div>
+
+      <!-- Floating Zoom / Fit Controls -->
+      <div id="canvas-controls" class="absolute bottom-4 left-4 flex items-center gap-1.5 glass-panel border border-slate-700/80 rounded-xl p-1.5 shadow-xl z-10">
+        <button onclick="zoomBy(1.18)" title="Phóng to" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-200 font-bold">+</button>
+        <span id="zoom-label" class="text-[11px] font-mono text-slate-400 w-11 text-center">100%</span>
+        <button onclick="zoomBy(0.84)" title="Thu nhỏ" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-slate-200 font-bold">−</button>
+        <div class="w-px h-5 bg-slate-700 mx-0.5"></div>
+        <button onclick="fitToScreen()" title="Vừa màn hình" class="px-2.5 h-8 rounded-lg hover:bg-slate-800 text-xs text-slate-200 font-medium">Fit</button>
+      </div>
+
+      <!-- Hint Badge -->
+      <div id="canvas-hint" class="absolute bottom-4 right-4 hidden md:flex items-center gap-2 glass-panel border border-slate-800 rounded-lg px-3 py-1.5 text-[11px] text-slate-400 pointer-events-none z-10">
+        <span>Kéo để di chuyển • Cuộn để zoom • Double-click khối để mở chi tiết • <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300 font-mono">Esc</kbd> quay lại</span>
+      </div>
+    </main>
+
+    <!-- RIGHT-SIDE INSPECTOR PANEL -->
+    <aside id="inspector-panel" class="w-full sm:w-[400px] lg:w-[430px] glass-panel border-l border-slate-800 flex flex-col overflow-hidden shrink-0 z-20">
+      <div id="inspector-content" class="flex-1 overflow-y-auto p-4 space-y-4"></div>
+    </aside>
+  </div>
+
+<script>
+// ============================================================================
+// 1. COMPLETE & ACCURATE RTL DATA MODEL FOR ITM_Top_v3 (136 DECLARED STATES)
+// ============================================================================
+
+const COLORS = {
+  IDLE:      { hex: '#64748b', bg: 'rgba(100,116,139,0.16)', border: '#64748b', text: '#cbd5e1', badge: 'bg-slate-800 text-slate-200 border-slate-600' },
+  ENCODER:   { hex: '#0ea5e9', bg: 'rgba(14,165,233,0.14)',  border: '#0ea5e9', text: '#7dd3fc', badge: 'bg-sky-950/80 text-sky-300 border-sky-600/60' },
+  P1:        { hex: '#3b82f6', bg: 'rgba(59,130,246,0.14)',  border: '#3b82f6', text: '#93c5fd', badge: 'bg-blue-950/80 text-blue-300 border-blue-600/60' },
+  INCEPTION: { hex: '#10b981', bg: 'rgba(16,185,129,0.14)',  border: '#10b981', text: '#6ee7b7', badge: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/60' },
+  MAMBA:     { hex: '#8b5cf6', bg: 'rgba(139,92,246,0.14)',  border: '#8b5cf6', text: '#c4b5fd', badge: 'bg-violet-950/80 text-violet-300 border-violet-600/60' },
+  FINAL:     { hex: '#f59e0b', bg: 'rgba(245,158,11,0.14)',  border: '#f59e0b', text: '#fcd34d', badge: 'bg-amber-950/80 text-amber-300 border-amber-600/60' },
+  CASCADE:   { hex: '#f97316', bg: 'rgba(249,115,22,0.14)',  border: '#f97316', text: '#fdba74', badge: 'bg-orange-950/80 text-orange-300 border-orange-600/60' },
+  GAP:       { hex: '#f43f5e', bg: 'rgba(244,63,94,0.14)',   border: '#f43f5e', text: '#fda4af', badge: 'bg-rose-950/80 text-rose-300 border-rose-600/60' },
+  FC:        { hex: '#e11d48', bg: 'rgba(225,29,72,0.14)',   border: '#f43f5e', text: '#fda4af', badge: 'bg-rose-950/80 text-rose-300 border-rose-600/60' },
+  DONE:      { hex: '#64748b', bg: 'rgba(100,116,139,0.16)', border: '#64748b', text: '#cbd5e1', badge: 'bg-slate-800 text-slate-200 border-slate-600' },
+  WARN:      { hex: '#eab308', bg: 'rgba(234,179,8,0.12)',   border: '#eab308', text: '#fde047', badge: 'bg-yellow-950/80 text-yellow-300 border-yellow-600/60' },
+};
+
+const BLOCK_CONFIGS = {
+  blk01: { label: 'Block 0 / 1', T_MAX: 1000, CH_IN: 4, CH_OUT: 4, CH_M: 8,  DT_RANK: 4, d_in: 64, d_out: 64,  d_inner: 128, br_grp_last: 0, T_ENC: 1000, T_GAP: 250 },
+  blk23: { label: 'Block 2 / 3', T_MAX: 500,  CH_IN: 4, CH_OUT: 4, CH_M: 8,  DT_RANK: 4, d_in: 64, d_out: 64,  d_inner: 128, br_grp_last: 0, T_ENC: 1000, T_GAP: 250 },
+  blk4:  { label: 'Block 4',     T_MAX: 250,  CH_IN: 4, CH_OUT: 8, CH_M: 16, DT_RANK: 8, d_in: 64, d_out: 128, d_inner: 256, br_grp_last: 1, T_ENC: 1000, T_GAP: 250 },
+};
+
+// Macro Phases metadata
+const PHASES = {
+  IDLE: {
+    id: 'IDLE', name: 'S_IDLE', title: 'IDLE — Khởi tạo & Chốt chế độ', colorKey: 'IDLE',
+    stateCount: 1, idRange: '0',
+    formula: 'Wait start=1 → Latch {enc_mode, head_mode, need_pool, cascade_mode}',
+    flags: ['Reset tất cả done_* = 0'],
+    getLoops: () => [],
+    datapath: { bank_sel: '0 (P1) / 1 (ENC)', read: '—', write: '—', pe: 'Idle', units: ['Reset gap_sum[0..7][0..15]'] },
+    desc: 'Trạng thái chờ sau reset. Khi start=1, chốt cấu hình chế độ chạy (enc_mode, head_mode, need_pool, cascade_mode), xóa bộ đếm và rẽ nhánh sang ENCODER hoặc P1.',
+    drillable: false,
+    states: ['S_IDLE']
+  },
+  ENCODER: {
+    id: 'ENCODER', name: 'ENCODER (D2)', title: 'Encoder — Conv1d(12→64, k=1) + BN', colorKey: 'ENCODER',
+    stateCount: 5, activeCount: 4, unusedCount: 1, idRange: '128..132',
+    formula: 'Y[t, c] = sat_add16( Σ_{i=0..11} X_raw[t, i] · W_enc[c, i], bias_enc[c] )',
+    flags: ['done_encoder = 1 (khi xong tại S_ENC_NEXT)'],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_ENC - 1} (T_ENC=${c.T_ENC})` },
+      { name: 'c_grp', range: '0 .. 3 (d_out=64)' },
+      { name: 'mac_idx', range: '0 .. 11 (12-lead ECG)' },
+      { name: 'substep', range: '0 .. 2 (BRAM pipe + MAC)' }
+    ],
+    datapath: {
+      bank_sel: '1 (Đọc ram_b, Ghi ram_a)',
+      read: 'ram_b[B_ENC_IN_BASE=19000], W_ENC_BASE=14000, C_ENC_BIAS=64',
+      write: 'ram_a[A_INPUT_BASE=0] (stride 4 words/t)',
+      pe: 'PE_Array MODE_MAC (scalar A × 16-lane B)',
+      units: ['sat_add16']
+    },
+    desc: 'Pha mở đầu D2 end-to-end (chạy khi enc_mode=1 trước Block 0). Đọc tín hiệu 12-lead thô từ đuôi ram_b, nhân chập 1×1 sang 64 kênh và ghi vào A_INPUT_BASE để P1 đọc tự nhiên.',
+    drillable: true,
+    states: ['S_ENC_MAC', 'S_ENC_WAIT', 'S_ENC_WRITE', 'S_ENC_NEXT', 'S_ENC_DONE']
+  },
+  P1: {
+    id: 'P1', name: 'PHASE 1 (P1)', title: 'Phase 1 — Conv1d(d_in→d_out, k=1) + BN', colorKey: 'P1',
+    stateCount: 4, idRange: '1..4',
+    formula: 'P1_out = sat_add16( Conv1x1(X_in, W_P1), bias_P1 )',
+    flags: ['done_phase1 = 1 (khi xong tại S_P1_NEXT)'],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` },
+      { name: 'c_grp', range: `0 .. ${c.CH_OUT - 1} (CH_OUT=${c.CH_OUT})` },
+      { name: 'mac_idx', range: `0 .. ${c.d_in - 1} (d_in=${c.d_in})` },
+      { name: 'substep', range: '0 .. 2' }
+    ],
+    datapath: {
+      bank_sel: '0 (Đọc ram_a, Ghi ram_b)',
+      read: 'ram_a[A_INPUT_BASE=0], W_P1_BASE=0, C_P1_BIAS=0',
+      write: 'ram_b[B_P1_OUT=0]',
+      pe: 'PE_Array MODE_MAC (scalar A × 16-lane B)',
+      units: ['sat_add16']
+    },
+    desc: 'Chiếu đặc trưng đầu vào (Conv1d k=1 + Bias/BN gộp) cho khối ITM hiện tại. Kết quả B_P1_OUT làm đầu vào chung cho cả nhánh Inception và nhánh Mamba.',
+    drillable: true,
+    states: ['S_P1_MAC', 'S_P1_WAIT', 'S_P1_WRITE', 'S_P1_NEXT']
+  },
+  INCEPTION: {
+    id: 'INCEPTION', name: 'PHASE 2 (INCEPTION)', title: 'Phase 2 — Multi-scale Inception (5 nhánh)', colorKey: 'INCEPTION',
+    stateCount: 4, idRange: '5..8',
+    formula: 'Bot(k=1) → B2(k=9), B3(k=19), B4(k=39) | song song B1(MaxPool k=3 + Conv1x1)',
+    flags: ['done_inception = 1 (sau branch_id==4)'],
+    getLoops: (c) => [
+      { name: 'branch_id', range: '0(Bot) → 1(B1) → 2(B2) → 3(B3) → 4(B4)' },
+      { name: 'c_grp_br', range: `0 .. ${c.br_grp_last} (${c.br_grp_last+1} nhóm)` },
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` },
+      { name: 'k_idx', range: '0 .. k-1 (k ∈ {1, 1, 9, 19, 39})' },
+      { name: 'mac_idx', range: `0 .. ${c.d_out-1} (Bot/B1) hoặc ${c.d_out/4-1} (B2..4)` }
+    ],
+    datapath: {
+      bank_sel: '1 (Bot, B1) / 0 (B2, B3, B4)',
+      read: 'B_P1_OUT (Bot/B1) hoặc A_BOT_OUT (B2..4), W_BOT..W_B4',
+      write: 'A_BOT_OUT(0), A_CH1_OUT(16000), B_CH2..4_OUT(16000..18000)',
+      pe: 'PE_Array MODE_MAC (3 substep; riêng B1 dùng 7 substep 0..6)',
+      units: ['elem_max16 (B1 MaxPool k=3)']
+    },
+    desc: 'Chạy tuần tự 5 nhánh Inception bằng cùng 4 state nhưng đổi tham số theo branch_id. Nhánh B1 tích hợp MaxPool1d k=3 trực tiếp trong 7 substep (đọc t_prev, t_cnt, t_next).',
+    drillable: true,
+    states: ['S_BR_MAC', 'S_BR_WAIT', 'S_BR_WRITE', 'S_BR_NEXT']
+  },
+  MAMBA: {
+    id: 'MAMBA', name: 'PHASE 3 (MAMBA)', title: 'Phase 3 — Mamba SSM Pipeline (M1 → M8)', colorKey: 'MAMBA',
+    stateCount: 94, idRange: '9..32, 39..62, 64..86, 100..112, 115..124',
+    formula: 'RMSNorm → in_proj(x,z) → DWConv(k=4) → SiLU → x_proj(dt,B,C) → dt_proj → SSM Scan(h,y) → Gate → out_proj',
+    flags: ['done_mamba = 1 (khi xong tại S_M8_NEXT)'],
+    getLoops: (c) => [
+      { name: '9 Sub-blocks', range: 'Norm+M1a → Norm+M1b → M2 → M3 → M3CP → M4 → M5 → M6a/b → M7 → M8' },
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` },
+      { name: 'c_grp_m / s_idx', range: `CH_M=${c.CH_M} (d_inner=${c.d_inner}), d_state=16` }
+    ],
+    datapath: {
+      bank_sel: 'Đảo linh hoạt Bank A ↔ Bank B giữa các pha',
+      read: 'B_P1_OUT, A_X_INNER, B_X_CONV, B_U_SAFE, A_H_STATE, A_Z_GATE, B_Y_SSM',
+      write: 'Đích cuối: A_MAMBA_OUT = 8000 (ram_a)',
+      pe: 'PE_Array (MODE_MAC & MODE_MUL, scalar & 16-lane vector)',
+      units: ['RMSNorm_Mul', 'RSqrt_ROM', 'Silu_LUT', 'Softplus_LUT', 'Exp_LUT', 'sat_add16']
+    },
+    desc: 'Khối Mamba đầy đủ gồm 94 state chia làm 9 cụm con. Điểm đặc biệt: M6a (cập nhật trạng thái ẩn h) và M6b (tính ngõ ra y) lặp xen kẽ theo từng bước thời gian t_cnt.',
+    drillable: true,
+    hasSubblocks: true,
+    subblocks: ['M1A', 'M1B', 'M2', 'M3', 'M3CP', 'M4', 'M5', 'M6', 'M7_M8'],
+    states: [] // populated dynamically from subblocks
+  },
+  FINAL: {
+    id: 'FINAL', name: 'PHASE 4 (FINAL)', title: 'Phase 4 — Final Fusion (Inception + Mamba)', colorKey: 'FINAL',
+    stateCount: 8, idRange: '33..38, 113..114',
+    formula: 'out = sat_add16( bn_relu(incep, scale, shift), relu16(mamba_out) )',
+    flags: ['done_all = 1 (nếu cascade_mode=0 & head_mode=0)'],
+    getLoops: (c) => [
+      { name: 'c_grp', range: `0 .. ${c.CH_OUT - 1}` },
+      { name: 't_cnt', range: `0 .. ${c.T_MAX - 1}` }
+    ],
+    datapath: {
+      bank_sel: 'Đọc Inception & A_MAMBA_OUT; Ghi c_grp=0→ram_b, c_grp≥1→ram_a',
+      read: 'A_CH1_OUT / B_CH2..4_OUT, A_MAMBA_OUT(8000), C_INC_SCALE(8), C_INC_SHIFT(16)',
+      write: 'B_FINAL_OUT(0) [c_grp=0] & A_FINAL_OUT(12000) [c_grp≥1]',
+      pe: 'Không dùng PE_Array (tính tổ hợp 16 lane song song)',
+      units: ['bn_relu', 'relu16', 'sat_add16']
+    },
+    desc: 'Hợp nhất kết quả nhánh Inception (qua BN+ReLU) và nhánh Mamba (qua ReLU). Tại S_FIN_NEXT, FSM rẽ 3 hướng tùy cascade_mode và head_mode.',
+    drillable: true,
+    states: ['S_FIN_READ', 'S_FIN_WAIT', 'S_FIN_MUL', 'S_FIN_WAIT2', 'S_FIN_READ_M', 'S_FIN_WAIT_M', 'S_FIN_WRITE', 'S_FIN_NEXT']
+  },
+  CASCADE: {
+    id: 'CASCADE', name: 'CASCADE', title: 'Cascade Write-back (Copy / Stride-2 MaxPool)', colorKey: 'CASCADE',
+    stateCount: 5, idRange: '87..88, 125..127',
+    formula: 'need_pool ? elem_max16(FIN[2t], FIN[2t+1]) : FIN[t]  →  A_INPUT_BASE',
+    flags: ['done_all = 1 (khi xong tại S_CASCADE_WR)'],
+    getLoops: (c) => [
+      { name: 'c_grp', range: `0 .. ${c.CH_OUT - 1}` },
+      { name: 't_out_cnt', range: `0 .. ${c.T_MAX/2 - 1} (pool) hoặc 0 .. ${c.T_MAX - 1} (copy)` }
+    ],
+    datapath: {
+      bank_sel: 'Đọc c_grp=0 từ ram_b, c_grp≥1 từ ram_a; Ghi ram_a (bank_sel=1)',
+      read: 'B_FINAL_OUT(0) & A_FINAL_OUT(12000)',
+      write: 'ram_a[A_INPUT_BASE=0] (sẵn sàng cho Block tiếp theo)',
+      pe: 'Không dùng PE_Array',
+      units: ['elem_max16']
+    },
+    desc: 'Chạy khi cascade_mode=1. Gom FINAL_OUT (đang tách ở 2 bank) về A_INPUT_BASE của ram_a, đồng thời thực hiện MaxPool stride-2 nếu need_pool=1.',
+    drillable: true,
+    states: ['S_CASCADE_RA', 'S_CASCADE_WA', 'S_CASCADE_RB', 'S_CASCADE_WB', 'S_CASCADE_WR']
+  },
+  GAP: {
+    id: 'GAP', name: 'GAP (D2)', title: 'Global Average Pooling (Mean over T_GAP)', colorKey: 'GAP',
+    stateCount: 7, activeCount: 6, unusedCount: 1, idRange: '133..139',
+    formula: 'gap_q[c] = sat16( (Σ_{t=0..T_GAP-1} FINAL_OUT[t,c] · INV_T_Q15(131)) >>> 15 )',
+    flags: ['done_gap = 1 (khi xong tại S_GAP_FIN_NEXT)'],
+    getLoops: (c) => [
+      { name: 'Tích lũy', range: `gap_c_grp (0..${c.CH_OUT-1}) → gap_t (0..${c.T_GAP-1})` },
+      { name: 'Finalize', range: `gap_c_grp (0..${c.CH_OUT-1}) nhân INV_T_Q15` }
+    ],
+    datapath: {
+      bank_sel: 'Đọc c_grp=0 từ ram_b, c_grp≥1 từ ram_a',
+      read: 'B_FINAL_OUT(0) & A_FINAL_OUT(12000)',
+      write: 'Thanh ghi nội bộ gap_q_reg[0..7] (256-bit × 8)',
+      pe: 'Bộ cộng 24-bit nội bộ + sat_mul_q15',
+      units: ['sat_mul_q15 (INV_T_Q15=131)', 'sat16']
+    },
+    desc: 'Chạy sau Block cuối khi cascade_mode=0 & head_mode=1. Tính trung bình toàn cục theo thời gian T_GAP cho 128 kênh và lưu vào thanh ghi gap_q_reg.',
+    drillable: true,
+    states: ['S_GAP_READ', 'S_GAP_WAIT', 'S_GAP_LATCH', 'S_GAP_NEXT', 'S_GAP_FINALIZE', 'S_GAP_FIN_NEXT', 'S_GAP_DONE']
+  },
+  FC: {
+    id: 'FC', name: 'FC (D2)', title: 'Fully Connected Classifier (Linear 128→5)', colorKey: 'FC',
+    stateCount: 7, idRange: '140..146',
+    formula: 'logit[c] = sat_add16( sat16(fc_acc >>> 11), fc_bias[c] )',
+    flags: ['done_fc = 1 (S_FC_FINALIZE)', 'done_all = 1 (S_FC_DONE)'],
+    getLoops: () => [
+      { name: 'fc_class', range: '0 .. 4 (5 lớp phân loại)' },
+      { name: 'fc_grp_in', range: '0 .. 7 (8 nhóm × 16 kênh = 128)' },
+      { name: 'fc_lane', range: '0 .. 15 (nối tiếp 1 lane/cycle — 1 DSP)' }
+    ],
+    datapath: {
+      bank_sel: 'Không truy cập ram_a/ram_b (dùng gap_q_reg)',
+      read: 'W_FC_BASE=14064 (ram_weight), C_FC_BIAS=68 (ram_const), gap_q_reg',
+      write: 'Top-level outputs: logit0, logit1, logit2, logit3, logit4',
+      pe: '1-DSP serialized MAC (40-bit fc_acc, sửa lỗi timing WNS)',
+      units: ['sat16', 'sat_add16']
+    },
+    desc: 'Lớp phân loại cuối cùng 128→5. Dùng kiến trúc MAC nối tiếp 1 lane/chu kỳ (chỉ tốn 1 DSP thay vì 16 DSP cascade) để đạt timing 100MHz.',
+    drillable: true,
+    states: ['S_FC_LOAD_BIAS', 'S_FC_BIAS_WAIT', 'S_FC_MAC', 'S_FC_WAIT', 'S_FC_NEXT_CLASS', 'S_FC_FINALIZE', 'S_FC_DONE']
+  },
+  DONE: {
+    id: 'DONE', name: 'S_DONE', title: 'DONE — Hoàn tất khối', colorKey: 'DONE',
+    stateCount: 1, idRange: '63',
+    formula: 'done_phase1 = done_inception = done_mamba = done_all = 1 → S_IDLE',
+    flags: ['done_all = 1'],
+    getLoops: () => [],
+    datapath: { bank_sel: '—', read: '—', write: '—', pe: 'Idle', units: [] },
+    desc: 'Bật toàn bộ cờ hoàn thành trong 1 chu kỳ rồi tự động quay về S_IDLE chờ lần start tiếp theo.',
+    drillable: false,
+    states: ['S_DONE']
+  }
+};
+
+// Mamba 9 Sub-blocks
+const MAMBA_SUBBLOCKS = {
+  M1A: {
+    id: 'M1A', name: '3.1 Norm + M1a', title: 'RMSNorm + in_proj_x (d_out → d_inner)', colorKey: 'MAMBA',
+    stateCount: 9, idRange: '9..12, 115..119',
+    formula: 'S = rsqrt(mean(x²)); x_inner = (x · S · γ) · W_M_X',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'RMSNorm', range: `c_grp (0..${c.CH_OUT-1}) → RSqrt_ROM` },
+      { name: 'in_proj_x', range: `c_grp_m (0..${c.CH_M-1}) → mac_idx (0..${c.d_out-1}) → substep (0..3)` }
+    ],
+    datapath: { bank_sel: '1 (Đọc ram_b, Ghi ram_a)', read: 'B_P1_OUT(0), W_M_X_BASE, C_NORM_W(56)', write: 'A_X_INNER(0)', pe: 'PE_Array MODE_MAC + RMSNorm_Mul (1-cycle pipe)', units: ['norm_sq16_fn', 'RSqrt_ROM', 'RMSNorm_Mul'] },
+    desc: 'Chuẩn hóa RMSNorm cho từng timestep t_cnt rồi chiếu sang không gian d_inner cho nhánh x. Dùng 4 substep (0..3) vì RMSNorm_Mul có 1 tầng pipeline.',
+    states: ['S_NORM_M1A_SQ_READ', 'S_NORM_M1A_SQ_WAIT', 'S_NORM_M1A_SQ_LATCH', 'S_NORM_M1A_SQ_NEXT', 'S_NORM_M1A_MEAN', 'S_M1A_MAC', 'S_M1A_WAIT', 'S_M1A_WRITE', 'S_M1A_NEXT']
+  },
+  M1B: {
+    id: 'M1B', name: '3.2 Norm + M1b', title: 'RMSNorm + in_proj_z (d_out → d_inner)', colorKey: 'MAMBA',
+    stateCount: 9, idRange: '13..16, 120..124',
+    formula: 'S = rsqrt(mean(x²)); z_gate = (x · S · γ) · W_M_Z',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'RMSNorm', range: `c_grp (0..${c.CH_OUT-1}) → RSqrt_ROM` },
+      { name: 'in_proj_z', range: `c_grp_m (0..${c.CH_M-1}) → mac_idx (0..${c.d_out-1}) → substep (0..3)` }
+    ],
+    datapath: { bank_sel: '1 (Đọc ram_b, Ghi ram_a)', read: 'B_P1_OUT(0), W_M_Z_BASE, C_NORM_W(56)', write: 'A_Z_GATE(8000)', pe: 'PE_Array MODE_MAC + RMSNorm_Mul', units: ['norm_sq16_fn', 'RSqrt_ROM', 'RMSNorm_Mul'] },
+    desc: 'Tương tự M1a nhưng tính nhánh cổng z_gate và lưu vào A_Z_GATE (8000) để dành cho pha M7 Gating.',
+    states: ['S_NORM_M1B_SQ_READ', 'S_NORM_M1B_SQ_WAIT', 'S_NORM_M1B_SQ_LATCH', 'S_NORM_M1B_SQ_NEXT', 'S_NORM_M1B_MEAN', 'S_M1B_MAC', 'S_M1B_WAIT', 'S_M1B_WRITE', 'S_M1B_NEXT']
+  },
+  M2: {
+    id: 'M2', name: '3.3 M2 (DWConv)', title: 'Depthwise Conv1d (k=4, causal pad=3)', colorKey: 'MAMBA',
+    stateCount: 4, idRange: '17..20',
+    formula: 'x_conv[t] = sat_add16( Σ_{k=0..3} x_inner[t+k-3] ⊙ W_dw[k], bias_dw )',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'c_grp_m', range: `0 .. ${c.CH_M-1}` },
+      { name: 'k_idx', range: '0 .. 3 (causal pad=3)' }
+    ],
+    datapath: { bank_sel: '0 (Đọc ram_a, Ghi ram_b)', read: 'A_X_INNER(0), W_M_DW_BASE, C_M_DW_BIAS(24)', write: 'B_X_CONV(0)', pe: 'PE_Array Vector MODE_MAC (pe_a_is_vector=1)', units: ['sat_add16'] },
+    desc: 'Tích chập depthwise nhân quả k=4 trên 16 kênh song song bằng chế độ vector của PE_Array.',
+    states: ['S_M2_MAC', 'S_M2_WAIT', 'S_M2_WRITE', 'S_M2_NEXT']
+  },
+  M3: {
+    id: 'M3', name: '3.4 M3 (SiLU)', title: 'SiLU Activation via 16-lane LUT', colorKey: 'MAMBA',
+    stateCount: 4, idRange: '21..24',
+    formula: 'u_silu = SiLU_LUT(x_conv)',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'c_grp_m', range: `0 .. ${c.CH_M-1}` }
+    ],
+    datapath: { bank_sel: '1 (Đọc ram_b, Ghi ram_a)', read: 'B_X_CONV(0)', write: 'A_X_INNER(0) (ghi đè)', pe: 'Không dùng PE_Array', units: ['Silu_LUT × 16 lanes'] },
+    desc: 'Áp dụng hàm kích hoạt SiLU tổ hợp cho 16 lane cùng lúc qua Const_Storage.',
+    states: ['S_M3_READ', 'S_M3_WAIT', 'S_M3_WRITE', 'S_M3_NEXT']
+  },
+  M3CP: {
+    id: 'M3CP', name: '3.5 M3CP (Copy)', title: 'Copy u_silu → B_U_SAFE', colorKey: 'MAMBA',
+    stateCount: 5, idRange: '40..44',
+    formula: 'B_U_SAFE ← A_X_INNER (bảo toàn u trước khi M5 ghi đè delta)',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'c_grp_m', range: `0 .. ${c.CH_M-1}` }
+    ],
+    datapath: { bank_sel: '0 (Đọc ram_a, Ghi ram_b)', read: 'A_X_INNER(0)', write: 'B_U_SAFE(8000)', pe: 'Bypass', units: [] },
+    desc: 'Sao chép u_silu sang vùng an toàn B_U_SAFE ở ram_b để M5 có thể ghi đè delta vào A_X_INNER mà không mất u cho M6a/M6b.',
+    states: ['S_M3CP_READ', 'S_M3CP_WAIT', 'S_M3CP_LATCH', 'S_M3CP_WRITE', 'S_M3CP_NEXT']
+  },
+  M4: {
+    id: 'M4', name: '3.6 M4 (x_proj)', title: 'x_proj (d_inner → 48: dt, B, C)', colorKey: 'MAMBA',
+    stateCount: 4, idRange: '25..28',
+    formula: '[dt_raw, B, C] = u_silu · W_xproj  (3 nhóm × 16 lane = 48)',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'c_grp', range: '0 .. 2 (cố định 3 nhóm)' },
+      { name: 'mac_idx', range: `0 .. ${c.d_inner-1} (d_inner=${c.d_inner})` }
+    ],
+    datapath: { bank_sel: '0 (Đọc ram_a, Ghi ram_b)', read: 'A_X_INNER(0), W_XPROJ_BASE_W', write: 'B_X_CONV(0) (stride 3 words/t)', pe: 'PE_Array MODE_MAC', units: [] },
+    desc: 'Chiếu u_silu ra 3 nhóm đầu ra chứa dt_raw (DT_RANK phần tử), ma trận B (16) và C (16).',
+    states: ['S_M4_MAC', 'S_M4_WAIT', 'S_M4_WRITE', 'S_M4_NEXT']
+  },
+  M5: {
+    id: 'M5', name: '3.7 M5 (dt_proj)', title: 'dt_proj + Bias + Softplus', colorKey: 'MAMBA',
+    stateCount: 5, idRange: '29..32, 39',
+    formula: 'delta = Softplus_LUT( sat_add16(dt_raw · W_dtproj, bias_dt) )',
+    flags: [],
+    getLoops: (c) => [
+      { name: 't_cnt', range: `0 .. ${c.T_MAX-1}` },
+      { name: 'c_grp_m', range: `0 .. ${c.CH_M-1}` },
+      { name: 'mac_idx', range: `0 .. ${c.DT_RANK-1} (DT_RANK=${c.DT_RANK})` }
+    ],
+    datapath: { bank_sel: '1 (Đọc ram_b, Ghi ram_a)', read: 'B_X_CONV(0), W_DTPROJ_BASE, C_M_DT_BIAS(40)', write: 'A_X_INNER(0) (delta)', pe: 'PE_Array MODE_MAC', units: ['sat_add16', 'Softplus_LUT × 16 lanes'] },
+    desc: 'Chiếu dt_raw lên kích thước d_inner, cộng bias dt và đi qua Softplus_LUT tạo bước thời gian rời rạc delta ≥ 0.',
+    states: ['S_M5_MAC', 'S_M5_WAIT', 'S_M5_LATCH', 'S_M5_WRITE', 'S_M5_NEXT']
+  },
+  M6: {
+    id: 'M6', name: '3.8 M6a + M6b (SSM Scan)', title: 'SSM Selective Scan (Xen kẽ M6a & M6b theo t_cnt)', colorKey: 'MAMBA',
+    stateCount: 41, idRange: '45..62, 64..86',
+    formula: 'h[t] = exp(δ·A)⊙h[t-1] + (δ·B)⊙u[t]  |  y[t] = Σ_s(C·h[t]) + D⊙u[t]',
+    flags: [],
+    getLoops: (c) => [
+      { name: 'Init H', range: `c_grp_m (0..${c.CH_M-1}) × s_idx (0..15) → h=0` },
+      { name: 't_cnt (ngoài)', range: `0 .. ${c.T_MAX-1} (M6a xong chuyển M6b, xong M6b quay lại M6a!)` },
+      { name: 'M6a / M6b', range: `c_grp_m (0..${c.CH_M-1}) → s_idx (0..15)` }
+    ],
+    datapath: { bank_sel: 'Đổi liên tục giữa ram_a (delta, h) và ram_b (B, C, u, y)', read: 'A_X_INNER, B_X_CONV, A_H_STATE(17000), B_U_SAFE(8000), W_ALOG, W_DPARAM', write: 'A_H_STATE(17000), B_Y_SSM(8000)', pe: 'PE_Array Vector MODE_MUL & MODE_MAC', units: ['Exp_LUT × 16', 'sat_add16'] },
+    desc: 'Trái tim của Mamba (41 state). Sau khi xóa A_H_STATE=0, với mỗi timestep t_cnt, FSM chạy hết M6a (tính dA, dB, term1, term2, ghi h) rồi chuyển ngay sang M6b (tính y = C·h + D·u), xong mới tăng t_cnt và quay lại S_M6A_DA_READ.',
+    states: [
+      'S_M6A_INIT_H', 'S_M6A_INIT_NEXT',
+      'S_M6A_DA_READ', 'S_M6A_DA_WAIT', 'S_M6A_DA_LATCH', 'S_M6A_DA_WAIT2', 'S_M6A_DA_CAP',
+      'S_M6A_DB_READ', 'S_M6A_DB_WAIT', 'S_M6A_DB_LATCH', 'S_M6A_DB_WAIT2', 'S_M6A_DB_CAP',
+      'S_M6A_T1_READ', 'S_M6A_T1_WAIT', 'S_M6A_T1_LATCH', 'S_M6A_T1_WAIT2', 'S_M6A_T1_CAP',
+      'S_M6A_T2_READ', 'S_M6A_T2_WAIT', 'S_M6A_T2_LATCH', 'S_M6A_T2_WAIT2', 'S_M6A_T2_CAP',
+      'S_M6A_HW', 'S_M6A_NEXT',
+      'S_M6B_INIT', 'S_M6B_RH_READ', 'S_M6B_RH_WAIT', 'S_M6B_RH_LATCH',
+      'S_M6B_RC_READ', 'S_M6B_RC_WAIT', 'S_M6B_RC_LATCH', 'S_M6B_RC_WAIT2', 'S_M6B_S_NEXT', 'S_M6B_CAP_Y',
+      'S_M6B_DU_READ', 'S_M6B_DU_WAIT', 'S_M6B_DU_LATCH', 'S_M6B_DU_WAIT2', 'S_M6B_DU_CAP',
+      'S_M6B_WRITE', 'S_M6B_NEXT'
+    ]
+  },
+  M7_M8: {
+    id: 'M7_M8', name: '3.9 M7 (Gate) & M8 (out_proj)', title: 'M7 Gating y⊙SiLU(z) & M8 out_proj (d_inner→d_out)', colorKey: 'MAMBA',
+    stateCount: 13, idRange: '100..112',
+    formula: 'M7: y_gated = y_ssm ⊙ SiLU(z)  |  M8: mamba_out = y_gated · W_outproj',
+    flags: ['done_mamba = 1 (khi xong M8 tại S_M8_NEXT)'],
+    getLoops: (c) => [
+      { name: 'M7 Gating', range: `t_cnt (0..${c.T_MAX-1}) → c_grp_m (0..${c.CH_M-1})` },
+      { name: 'M8 out_proj', range: `t_cnt (0..${c.T_MAX-1}) → c_grp (0..${c.CH_OUT-1}) → mac_idx (0..${c.d_inner-1})` }
+    ],
+    datapath: { bank_sel: 'M7 đọc ram_b & ram_a, ghi ram_b; M8 đọc ram_b, ghi ram_a', read: 'B_Y_SSM(8000), A_Z_GATE(8000), W_OUTPROJ_BASE', write: 'B_Y_SSM(8000) → A_MAMBA_OUT(8000)', pe: 'M7: Vector MODE_MUL; M8: Scalar MODE_MAC', units: ['Silu_LUT × 16'] },
+    desc: 'M7 nhân cổng y_ssm với SiLU(z) ghi tại chỗ vào B_Y_SSM. M8 chiếu ngược từ d_inner về d_out và ghi vào A_MAMBA_OUT (8000), kết thúc pha Mamba.',
+    states: [
+      'S_M7_RY_READ', 'S_M7_RY_WAIT', 'S_M7_RY_LATCH', 'S_M7_RZ_READ', 'S_M7_RZ_WAIT', 'S_M7_RZ_LATCH', 'S_M7_PE_WAIT2', 'S_M7_WRITE', 'S_M7_NEXT',
+      'S_M8_MAC', 'S_M8_WAIT', 'S_M8_WRITE', 'S_M8_NEXT'
+    ]
+  }
+};
+
+// Populate PHASES.MAMBA.states
+PHASES.MAMBA.states = Object.values(MAMBA_SUBBLOCKS).flatMap(sb => sb.states);
+
+// All 136 Individual Verilog States with exact encoding, actions, transitions & substeps
+const STATES = {};
+function addState(id, name, phase, subblock, desc, actions, transitions, extra = {}) {
+  STATES[name] = { id, name, phase, subblock, desc, actions, transitions, ...extra };
+}
+
+// --- IDLE & DONE ---
+addState(0, 'S_IDLE', 'IDLE', null, 'Trạng thái chờ sau reset. Chốt các tín hiệu điều khiển khi start=1.',
+  ['Reset done_*, t_cnt, c_grp, mac_idx, gap_sum', 'Chốt enc_mode_reg, head_mode_reg, need_pool_reg, cascade_mode_reg'],
+  [
+    { to: 'S_ENC_MAC', cond: 'start && enc_mode==1 (bank_sel=1, C_ENC_BIAS)' },
+    { to: 'S_P1_MAC', cond: 'start && enc_mode==0 (bank_sel=0, C_P1_BIAS)' },
+    { to: 'S_IDLE', cond: '!start' }
+  ]);
+addState(63, 'S_DONE', 'DONE', null, 'Bật cờ hoàn thành toàn khối trong 1 chu kỳ rồi quay về S_IDLE.',
+  ['done_phase1 <= 1; done_inception <= 1; done_mamba <= 1; done_all <= 1'],
+  [{ to: 'S_IDLE', cond: 'luôn chuyển (1 cycle)' }]);
+
+// --- ENCODER ---
+addState(128, 'S_ENC_MAC', 'ENCODER', null, 'Thực hiện MAC 12 kênh đầu vào × 16 lane trọng số cho Encoder.',
+  ['Đọc B_ENC_IN_BASE + t_cnt và W_ENC_BASE + c_grp*16 + mac_idx', 'PE_Array MODE_MAC (clear khi mac_idx==0)'],
+  [
+    { to: 'S_ENC_MAC', cond: 'substep 0→1→2 hoặc mac_idx != 11' },
+    { to: 'S_ENC_WAIT', cond: 'substep==2 && mac_idx==11' }
+  ],
+  { substeps: ['0: Phát m_rd_addr (ram_b), w_rd_addr (ram_w)', '1: Chờ BRAM 1 chu kỳ', '2: Nạp pe_A, pe_B, pe_clear; tăng mac_idx hoặc sang WAIT'] });
+addState(129, 'S_ENC_WAIT', 'ENCODER', null, 'Chờ 1 chu kỳ cho pipeline PE_Array xuất pe_out.', ['Đợi pe_out ổn định'], [{ to: 'S_ENC_WRITE', cond: 'luôn chuyển' }]);
+addState(130, 'S_ENC_WRITE', 'ENCODER', null, 'Cộng bias bão hòa (sat_add16) và ghi vào A_INPUT_BASE (ram_a).',
+  ['m_we <= 1; bank_sel <= 1', 'm_wr_addr <= A_INPUT_BASE + t_cnt*4 + c_grp', 'm_wr_data <= sat_add16(pe_out, c_rd_data)'],
+  [{ to: 'S_ENC_NEXT', cond: 'luôn chuyển' }]);
+addState(131, 'S_ENC_NEXT', 'ENCODER', null, 'Cập nhật vòng lặp c_grp (0..3) và t_cnt (0..T_ENC-1).',
+  ['mac_idx <= 0; substep <= 0', 'Nếu xong hết: done_encoder <= 1; bank_sel <= 0; c_rd_addr <= C_P1_BIAS'],
+  [
+    { to: 'S_ENC_MAC', cond: 'c_grp != 3 || t_cnt != T_ENC-1' },
+    { to: 'S_P1_MAC', cond: 'c_grp==3 && t_cnt==T_ENC-1 [done_encoder=1]' }
+  ]);
+addState(132, 'S_ENC_DONE', 'ENCODER', null, 'CẢNH BÁO AUDIT: State được khai báo localparam 8\'d132 nhưng KHÔNG có trong case(state).',
+  ['Không có logic thực thi (S_ENC_NEXT nhảy thẳng sang S_P1_MAC)'], [], { unused: true });
+
+// --- P1 ---
+addState(1, 'S_P1_MAC', 'P1', null, 'MAC Conv1x1 cho Phase 1 (d_in kênh đầu vào).',
+  ['m_rd_addr <= A_INPUT_BASE + t_stride_in + mac_idx[7:4]', 'w_rd_addr <= W_P1_BASE + c_grp*d_in + mac_idx'],
+  [
+    { to: 'S_P1_MAC', cond: 'substep 0→1→2 hoặc mac_idx != d_in_last' },
+    { to: 'S_P1_WAIT', cond: 'substep==2 && mac_idx==d_in_last' }
+  ],
+  { substeps: ['0: Set m_rd_addr, w_rd_addr', '1: Chờ BRAM', '2: Nạp pe_A, pe_B, pe_clear=(mac_idx==0)'] });
+addState(2, 'S_P1_WAIT', 'P1', null, 'Chờ 1 chu kỳ PE_Array hoàn tất.', ['Đợi pe_out'], [{ to: 'S_P1_WRITE', cond: 'luôn chuyển' }]);
+addState(3, 'S_P1_WRITE', 'P1', null, 'Cộng bias C_P1_BIAS bằng sat_add16 và ghi B_P1_OUT (ram_b).',
+  ['m_we <= 1; m_wr_addr <= B_P1_OUT + t_stride_out + c_grp', 'm_wr_data <= sat_add16(pe_out, c_rd_data)'],
+  [{ to: 'S_P1_NEXT', cond: 'luôn chuyển' }]);
+addState(4, 'S_P1_NEXT', 'P1', null, 'Cập nhật c_grp và t_cnt; xong chuyển sang Inception.',
+  ['Nếu xong hết: done_phase1 <= 1; branch_id <= 0; bank_sel <= 1; c_grp_br <= 0'],
+  [
+    { to: 'S_P1_MAC', cond: 'c_grp != ch_out_last || t_cnt != t_last' },
+    { to: 'S_BR_MAC', cond: 'c_grp==ch_out_last && t_cnt==t_last [done_phase1=1]' }
+  ]);
+
+// --- INCEPTION ---
+addState(5, 'S_BR_MAC', 'INCEPTION', null, 'Thực hiện MAC cho cả 5 nhánh Inception (Bot, B1 MaxPool+Conv, B2, B3, B4).',
+  ['Tự động chọn base address & zero-padding theo branch_id và t_eff', 'Nhánh B1 (branch_id==1) dùng 7 substep để lấy max(t_prev, t_cnt, t_next)'],
+  [
+    { to: 'S_BR_MAC', cond: 'chưa hết substep / mac_idx / k_idx' },
+    { to: 'S_BR_WAIT', cond: 'mac_idx==mac_target && k_idx==k_target' }
+  ],
+  { substeps: ['0: Set địa chỉ đọc (B1 đọc t_prev)', '1: Chờ BRAM', '2: Nhánh thường→MAC; B1→lưu max_buf & đọc t_cnt', '3 (B1): Chờ t_cnt', '4 (B1): elem_max16 & đọc t_next', '5 (B1): Chờ t_next', '6 (B1): elem_max16 cuối & MAC'] });
+addState(6, 'S_BR_WAIT', 'INCEPTION', null, 'Chờ 1 chu kỳ PE_Array.', ['Đợi pe_out'], [{ to: 'S_BR_WRITE', cond: 'luôn chuyển' }]);
+addState(7, 'S_BR_WRITE', 'INCEPTION', null, 'Ghi kết quả nhánh hiện tại vào A_BOT_OUT / A_CH1_OUT / B_CH2..4_OUT.',
+  ['m_we <= 1; m_wr_addr <= current_out_base + t_cnt*br_dim_groups + c_grp_br', 'm_wr_data <= pe_out'],
+  [{ to: 'S_BR_NEXT', cond: 'luôn chuyển' }]);
+addState(8, 'S_BR_NEXT', 'INCEPTION', null, 'Chuyển t_cnt → c_grp_br → branch_id (0..4). Xong branch 4 sang Mamba.',
+  ['Nếu xong branch 4: done_inception <= 1; norm_sq_acc <= 0; bank_sel <= 1'],
+  [
+    { to: 'S_BR_MAC', cond: 'còn t_cnt, c_grp_br hoặc branch_id < 4' },
+    { to: 'S_NORM_M1A_SQ_READ', cond: 'branch_id==4 xong [done_inception=1]' },
+    { to: 'S_DONE', cond: 'default (nhánh dự phòng)' }
+  ]);
+
+// --- MAMBA 3.1: NORM + M1A ---
+addState(115, 'S_NORM_M1A_SQ_READ', 'MAMBA', 'M1A', 'Đọc B_P1_OUT[t_cnt, c_grp] để tính tổng bình phương RMSNorm cho M1a.',
+  ['m_rd_addr <= B_P1_OUT + t_stride_out + c_grp'], [{ to: 'S_NORM_M1A_SQ_WAIT', cond: 'luôn chuyển' }]);
+addState(116, 'S_NORM_M1A_SQ_WAIT', 'MAMBA', 'M1A', 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_NORM_M1A_SQ_LATCH', cond: 'luôn chuyển' }]);
+addState(117, 'S_NORM_M1A_SQ_LATCH', 'MAMBA', 'M1A', 'Cộng dồn tổng bình phương 16 lane vào norm_sq_acc (40-bit).',
+  ['norm_sq_acc <= norm_sq_acc + norm_sq16_fn(m_rd_data)'], [{ to: 'S_NORM_M1A_SQ_NEXT', cond: 'luôn chuyển' }]);
+addState(118, 'S_NORM_M1A_SQ_NEXT', 'MAMBA', 'M1A', 'Kiểm tra đã duyệt hết CH_OUT nhóm chưa.',
+  ['Tăng c_grp hoặc reset c_grp=0'],
+  [{ to: 'S_NORM_M1A_SQ_READ', cond: 'c_grp != ch_out_last' }, { to: 'S_NORM_M1A_MEAN', cond: 'c_grp == ch_out_last' }]);
+addState(119, 'S_NORM_M1A_MEAN', 'MAMBA', 'M1A', 'Tra bảng RSqrt_ROM để lấy hệ số S = rsqrt(mean(x²)).',
+  ['norm_S_reg <= $signed(rsqrt_rom_data)'], [{ to: 'S_M1A_MAC', cond: 'luôn chuyển' }]);
+addState(9, 'S_M1A_MAC', 'MAMBA', 'M1A', 'MAC in_proj_x (d_out → d_inner) kết hợp RMSNorm_Mul 1-cycle pipeline.',
+  ['Đọc B_P1_OUT, W_M_X_BASE, C_NORM_W', 'Nạp rms_norm_out vào pe_A ở substep 3'],
+  [{ to: 'S_M1A_MAC', cond: 'substep 0..3 hoặc mac_idx != d_out-1' }, { to: 'S_M1A_WAIT', cond: 'substep==3 && mac_idx==d_out-1' }],
+  { substeps: ['0: Set m_rd_addr, w_rd_addr, c_rd_addr', '1: Chờ BRAM', '2: RMSNorm_Mul chốt tầng pipeline 1', '3: Lấy rms_norm_out → pe_A, MAC'] });
+addState(10, 'S_M1A_WAIT', 'MAMBA', 'M1A', 'Chờ PE_Array 1 chu kỳ.', ['Đợi pe_out'], [{ to: 'S_M1A_WRITE', cond: 'luôn chuyển' }]);
+addState(11, 'S_M1A_WRITE', 'MAMBA', 'M1A', 'Ghi kết quả x_inner vào A_X_INNER (ram_a).',
+  ['m_we <= 1; m_wr_addr <= A_X_INNER + t_stride_m + c_grp_m; m_wr_data <= pe_out'], [{ to: 'S_M1A_NEXT', cond: 'luôn chuyển' }]);
+addState(12, 'S_M1A_NEXT', 'MAMBA', 'M1A', 'Cập nhật c_grp_m và t_cnt cho M1a.',
+  ['Hết c_grp_m → tăng t_cnt & tính lại RMSNorm; hết t_cnt → sang M1b'],
+  [
+    { to: 'S_M1A_MAC', cond: 'c_grp_m != ch_m_last' },
+    { to: 'S_NORM_M1A_SQ_READ', cond: 'c_grp_m==ch_m_last && t_cnt != t_last' },
+    { to: 'S_NORM_M1B_SQ_READ', cond: 'c_grp_m==ch_m_last && t_cnt == t_last' }
+  ]);
+
+// --- MAMBA 3.2: NORM + M1B ---
+addState(120, 'S_NORM_M1B_SQ_READ', 'MAMBA', 'M1B', 'Đọc B_P1_OUT[t_cnt, c_grp] cho RMSNorm của M1b.', ['m_rd_addr <= B_P1_OUT + t_stride_out + c_grp'], [{ to: 'S_NORM_M1B_SQ_WAIT', cond: 'luôn chuyển' }]);
+addState(121, 'S_NORM_M1B_SQ_WAIT', 'MAMBA', 'M1B', 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_NORM_M1B_SQ_LATCH', cond: 'luôn chuyển' }]);
+addState(122, 'S_NORM_M1B_SQ_LATCH', 'MAMBA', 'M1B', 'Cộng dồn norm_sq_acc.', ['norm_sq_acc <= norm_sq_acc + norm_sq16_fn(m_rd_data)'], [{ to: 'S_NORM_M1B_SQ_NEXT', cond: 'luôn chuyển' }]);
+addState(123, 'S_NORM_M1B_SQ_NEXT', 'MAMBA', 'M1B', 'Duyệt hết CH_OUT nhóm.', ['c_grp++ hoặc sang MEAN'], [{ to: 'S_NORM_M1B_SQ_READ', cond: 'c_grp != ch_out_last' }, { to: 'S_NORM_M1B_MEAN', cond: 'c_grp == ch_out_last' }]);
+addState(124, 'S_NORM_M1B_MEAN', 'MAMBA', 'M1B', 'Chốt norm_S_reg từ RSqrt_ROM.', ['norm_S_reg <= $signed(rsqrt_rom_data)'], [{ to: 'S_M1B_MAC', cond: 'luôn chuyển' }]);
+addState(13, 'S_M1B_MAC', 'MAMBA', 'M1B', 'MAC in_proj_z (d_out → d_inner) với W_M_Z_BASE và RMSNorm_Mul.',
+  ['Đọc B_P1_OUT, W_M_Z_BASE, C_NORM_W'],
+  [{ to: 'S_M1B_MAC', cond: 'substep 0..3 hoặc mac_idx != d_out-1' }, { to: 'S_M1B_WAIT', cond: 'substep==3 && mac_idx==d_out-1' }],
+  { substeps: ['0: Set địa chỉ đọc', '1: Chờ BRAM', '2: RMSNorm_Mul pipe', '3: MAC với rms_norm_out'] });
+addState(14, 'S_M1B_WAIT', 'MAMBA', 'M1B', 'Chờ PE_Array 1 chu kỳ.', ['Đợi pe_out'], [{ to: 'S_M1B_WRITE', cond: 'luôn chuyển' }]);
+addState(15, 'S_M1B_WRITE', 'MAMBA', 'M1B', 'Ghi nhánh cổng z vào A_Z_GATE (8000, ram_a).',
+  ['m_we <= 1; m_wr_addr <= A_Z_GATE + t_stride_m + c_grp_m; m_wr_data <= pe_out'], [{ to: 'S_M1B_NEXT', cond: 'luôn chuyển' }]);
+addState(16, 'S_M1B_NEXT', 'MAMBA', 'M1B', 'Cập nhật c_grp_m và t_cnt cho M1b; xong chuyển M2.',
+  ['Xong hết: bank_sel <= 0; k_idx <= 0'],
+  [
+    { to: 'S_M1B_MAC', cond: 'c_grp_m != ch_m_last' },
+    { to: 'S_NORM_M1B_SQ_READ', cond: 'c_grp_m==ch_m_last && t_cnt != t_last' },
+    { to: 'S_M2_MAC', cond: 'c_grp_m==ch_m_last && t_cnt == t_last' }
+  ]);
+
+// --- MAMBA 3.3: M2 ---
+addState(17, 'S_M2_MAC', 'MAMBA', 'M2', 'Depthwise Conv1d k=4 nhân quả (causal pad=3), chế độ vector 16 lane.',
+  ['Đọc A_X_INNER[m2_t_eff], W_M_DW_BASE, C_M_DW_BIAS', 'pe_a_is_vector <= 1; pe_op_mode <= MODE_MAC'],
+  [{ to: 'S_M2_MAC', cond: 'substep 0..2 hoặc k_idx != 3' }, { to: 'S_M2_WAIT', cond: 'substep==2 && k_idx==3' }],
+  { substeps: ['0: Set địa chỉ (nếu m2_is_padding → 0)', '1: Chờ BRAM', '2: Vector MAC; k_idx++ hoặc sang WAIT'] });
+addState(18, 'S_M2_WAIT', 'MAMBA', 'M2', 'Tắt pe_a_is_vector và chờ PE_Array.', ['pe_a_is_vector <= 0'], [{ to: 'S_M2_WRITE', cond: 'luôn chuyển' }]);
+addState(19, 'S_M2_WRITE', 'MAMBA', 'M2', 'Cộng bias DW bằng sat_add16 và ghi B_X_CONV (ram_b).',
+  ['m_we <= 1; m_wr_addr <= B_X_CONV + t_stride_m + c_grp_m', 'm_wr_data <= sat_add16(pe_out, c_rd_data)'], [{ to: 'S_M2_NEXT', cond: 'luôn chuyển' }]);
+addState(20, 'S_M2_NEXT', 'MAMBA', 'M2', 'Lặp c_grp_m, t_cnt; xong chuyển M3 (SiLU).',
+  ['Xong hết: bank_sel <= 1'],
+  [{ to: 'S_M2_MAC', cond: 'c_grp_m != ch_m_last || t_cnt != t_last' }, { to: 'S_M3_READ', cond: 'xong M2' }]);
+
+// --- MAMBA 3.4: M3 ---
+addState(21, 'S_M3_READ', 'MAMBA', 'M3', 'Đọc B_X_CONV để đưa qua 16-lane Silu_LUT.', ['m_rd_addr <= B_X_CONV + t_stride_m + c_grp_m'], [{ to: 'S_M3_WAIT', cond: 'luôn chuyển' }]);
+addState(22, 'S_M3_WAIT', 'MAMBA', 'M3', 'Chờ BRAM 1 chu kỳ.', ['Silu_LUT tính tổ hợp ngay khi m_rd_data ra'], [{ to: 'S_M3_WRITE', cond: 'luôn chuyển' }]);
+addState(23, 'S_M3_WRITE', 'MAMBA', 'M3', 'Ghi kết quả silu_o[0..15] vào A_X_INNER (ram_a).', ['m_we <= 1; m_wr_addr <= A_X_INNER + t_stride_m + c_grp_m; m_wr_data <= silu_o'], [{ to: 'S_M3_NEXT', cond: 'luôn chuyển' }]);
+addState(24, 'S_M3_NEXT', 'MAMBA', 'M3', 'Lặp c_grp_m, t_cnt; xong chuyển M3CP.', ['Xong hết: bank_sel <= 0'], [{ to: 'S_M3_READ', cond: 'còn c_grp_m hoặc t_cnt' }, { to: 'S_M3CP_READ', cond: 'xong M3' }]);
+
+// --- MAMBA 3.5: M3CP ---
+addState(40, 'S_M3CP_READ', 'MAMBA', 'M3CP', 'Đọc u_silu từ A_X_INNER (ram_a).', ['m_rd_addr <= A_X_INNER + t_stride_m + c_grp_m'], [{ to: 'S_M3CP_WAIT', cond: 'luôn chuyển' }]);
+addState(41, 'S_M3CP_WAIT', 'MAMBA', 'M3CP', 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M3CP_LATCH', cond: 'luôn chuyển' }]);
+addState(42, 'S_M3CP_LATCH', 'MAMBA', 'M3CP', 'Chốt dữ liệu sang m_wr_data.', ['m_wr_data <= m_rd_data'], [{ to: 'S_M3CP_WRITE', cond: 'luôn chuyển' }]);
+addState(43, 'S_M3CP_WRITE', 'MAMBA', 'M3CP', 'Ghi sang B_U_SAFE (8000, ram_b).', ['m_we <= 1; m_wr_addr <= B_U_SAFE + t_stride_m + c_grp_m'], [{ to: 'S_M3CP_NEXT', cond: 'luôn chuyển' }]);
+addState(44, 'S_M3CP_NEXT', 'MAMBA', 'M3CP', 'Lặp c_grp_m, t_cnt; xong chuyển M4.', ['Xong hết: bank_sel <= 0; c_grp <= 0'], [{ to: 'S_M3CP_READ', cond: 'còn c_grp_m hoặc t_cnt' }, { to: 'S_M4_MAC', cond: 'xong M3CP' }]);
+
+// --- MAMBA 3.6: M4 ---
+addState(25, 'S_M4_MAC', 'MAMBA', 'M4', 'MAC x_proj (d_inner → 48, 3 nhóm: dt, B, C).',
+  ['m_rd_addr <= A_X_INNER + t_stride_m + mac_idx[7:4]', 'w_rd_addr <= W_XPROJ_BASE_W + c_grp*d_inner + mac_idx'],
+  [{ to: 'S_M4_MAC', cond: 'substep 0..2 hoặc mac_idx != d_inner_last' }, { to: 'S_M4_WAIT', cond: 'substep==2 && mac_idx==d_inner_last' }],
+  { substeps: ['0: Set địa chỉ đọc', '1: Chờ BRAM', '2: Scalar MAC'] });
+addState(26, 'S_M4_WAIT', 'MAMBA', 'M4', 'Chờ PE_Array 1 chu kỳ.', ['Đợi pe_out'], [{ to: 'S_M4_WRITE', cond: 'luôn chuyển' }]);
+addState(27, 'S_M4_WRITE', 'MAMBA', 'M4', 'Ghi x_proj vào B_X_CONV (stride 3 words/t).', ['m_we <= 1; m_wr_addr <= B_X_CONV + t_stride_xp + c_grp'], [{ to: 'S_M4_NEXT', cond: 'luôn chuyển' }]);
+addState(28, 'S_M4_NEXT', 'MAMBA', 'M4', 'Lặp c_grp (0..2) và t_cnt; xong chuyển M5.', ['Xong hết: bank_sel <= 1'], [{ to: 'S_M4_MAC', cond: 'c_grp != 2 || t_cnt != t_last' }, { to: 'S_M5_MAC', cond: 'xong M4' }]);
+
+// --- MAMBA 3.7: M5 ---
+addState(29, 'S_M5_MAC', 'MAMBA', 'M5', 'MAC dt_proj (DT_RANK → d_inner).',
+  ['Đọc B_X_CONV[t_stride_xp], W_DTPROJ_BASE, C_M_DT_BIAS'],
+  [{ to: 'S_M5_MAC', cond: 'substep 0..2 hoặc mac_idx != dt_last' }, { to: 'S_M5_WAIT', cond: 'substep==2 && mac_idx==dt_last' }],
+  { substeps: ['0: Set địa chỉ đọc', '1: Chờ BRAM', '2: Scalar MAC'] });
+addState(30, 'S_M5_WAIT', 'MAMBA', 'M5', 'Chờ PE_Array 1 chu kỳ.', ['Đợi pe_out'], [{ to: 'S_M5_LATCH', cond: 'luôn chuyển' }]);
+addState(39, 'S_M5_LATCH', 'MAMBA', 'M5', 'Cộng bias C_M_DT_BIAS vào dt_lane[0..15] (đầu vào Softplus_LUT).', ['dt_lane[0..15] <= sat_add16(pe_out, c_rd_data)'], [{ to: 'S_M5_WRITE', cond: 'luôn chuyển' }]);
+addState(31, 'S_M5_WRITE', 'MAMBA', 'M5', 'Ghi ngõ ra Softplus_LUT (delta) vào A_X_INNER (ram_a).', ['m_we <= 1; m_wr_addr <= A_X_INNER + t_stride_m + c_grp_m; m_wr_data <= sp_o'], [{ to: 'S_M5_NEXT', cond: 'luôn chuyển' }]);
+addState(32, 'S_M5_NEXT', 'MAMBA', 'M5', 'Lặp c_grp_m, t_cnt; xong chuyển M6A_INIT_H.', ['Xong hết: s_idx <= 0; bank_sel <= 1'], [{ to: 'S_M5_MAC', cond: 'còn c_grp_m hoặc t_cnt' }, { to: 'S_M6A_INIT_H', cond: 'xong M5' }]);
+
+// --- MAMBA 3.8: M6A + M6B (41 STATES) ---
+addState(45, 'S_M6A_INIT_H', 'MAMBA', 'M6', 'Xóa bộ nhớ trạng thái ẩn A_H_STATE về 0 trước khi quét SSM.', ['m_we <= 1; bank_sel <= 1; m_wr_addr <= A_H_STATE + s_idx*CH_M + c_grp_m; m_wr_data <= 0'], [{ to: 'S_M6A_INIT_NEXT', cond: 'luôn chuyển' }]);
+addState(46, 'S_M6A_INIT_NEXT', 'MAMBA', 'M6', 'Lặp s_idx (0..15) và c_grp_m để xóa hết H.', ['Xong hết: t_cnt <= 0; s_idx <= 0; c_grp_m <= 0'], [{ to: 'S_M6A_INIT_H', cond: 's_idx != 15 || c_grp_m != ch_m_last' }, { to: 'S_M6A_DA_READ', cond: 'xong Init H' }]);
+
+// M6a DA
+addState(47, 'S_M6A_DA_READ', 'MAMBA', 'M6', '[dA] Đọc delta (A_X_INNER) và A_log (W_ALOG_BASE).', ['bank_sel <= 0; m_rd_addr <= A_X_INNER...; w_rd_addr <= W_ALOG_BASE...'], [{ to: 'S_M6A_DA_WAIT', cond: 'luôn chuyển' }]);
+addState(48, 'S_M6A_DA_WAIT', 'MAMBA', 'M6', '[dA] Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data, w_rd_data'], [{ to: 'S_M6A_DA_LATCH', cond: 'luôn chuyển' }]);
+addState(49, 'S_M6A_DA_LATCH', 'MAMBA', 'M6', '[dA] Nhân vector delta ⊙ A bằng PE_Array MODE_MUL.', ['pe_A_vec <= m_rd_data; pe_B <= w_rd_data; pe_op_mode <= MODE_MUL'], [{ to: 'S_M6A_DA_WAIT2', cond: 'luôn chuyển' }]);
+addState(50, 'S_M6A_DA_WAIT2', 'MAMBA', 'M6', '[dA] Chờ PE_Array xuất kết quả vào Exp_LUT.', ['Đợi pe_out → exp_in'], [{ to: 'S_M6A_DA_CAP', cond: 'luôn chuyển' }]);
+addState(51, 'S_M6A_DA_CAP', 'MAMBA', 'M6', '[dA] Chốt dA_reg[0..15] <= exp_o[0..15] = exp(delta·A).', ['dA_reg[0..15] <= exp_o[0..15]'], [{ to: 'S_M6A_DB_READ', cond: 'luôn chuyển' }]);
+
+// M6a DB
+addState(52, 'S_M6A_DB_READ', 'MAMBA', 'M6', '[dB] Đọc B_scalar từ B_X_CONV (ram_b).', ['bank_sel <= 1; m_rd_addr <= B_X_CONV + t_stride_xp + b_grp_offset'], [{ to: 'S_M6A_DB_WAIT', cond: 'luôn chuyển' }]);
+addState(53, 'S_M6A_DB_WAIT', 'MAMBA', 'M6', '[dB] Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M6A_DB_LATCH', cond: 'luôn chuyển' }]);
+addState(54, 'S_M6A_DB_LATCH', 'MAMBA', 'M6', '[dB] Nhân vector delta (đang giữ ở pe_A_vec) ⊙ B_scalar.', ['pe_B <= {16{B_scalar}}; pe_op_mode <= MODE_MUL'], [{ to: 'S_M6A_DB_WAIT2', cond: 'luôn chuyển' }]);
+addState(55, 'S_M6A_DB_WAIT2', 'MAMBA', 'M6', '[dB] Chờ PE_Array.', ['Đợi pe_out'], [{ to: 'S_M6A_DB_CAP', cond: 'luôn chuyển' }]);
+addState(56, 'S_M6A_DB_CAP', 'MAMBA', 'M6', '[dB] Chốt dB_reg[0..15] <= pe_out.', ['dB_reg[0..15] <= pe_out'], [{ to: 'S_M6A_T1_READ', cond: 'luôn chuyển' }]);
+
+// M6a T1
+addState(57, 'S_M6A_T1_READ', 'MAMBA', 'M6', '[Term1] Đọc trạng thái cũ h[t-1] từ A_H_STATE (ram_a).', ['bank_sel <= 0; m_rd_addr <= A_H_STATE + s_idx*CH_M + c_grp_m'], [{ to: 'S_M6A_T1_WAIT', cond: 'luôn chuyển' }]);
+addState(58, 'S_M6A_T1_WAIT', 'MAMBA', 'M6', '[Term1] Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M6A_T1_LATCH', cond: 'luôn chuyển' }]);
+addState(59, 'S_M6A_T1_LATCH', 'MAMBA', 'M6', '[Term1] Nhân vector dA_reg ⊙ h[t-1].', ['pe_A_vec <= dA_reg; pe_B <= m_rd_data; pe_op_mode <= MODE_MUL'], [{ to: 'S_M6A_T1_WAIT2', cond: 'luôn chuyển' }]);
+addState(60, 'S_M6A_T1_WAIT2', 'MAMBA', 'M6', '[Term1] Chờ PE_Array.', ['Đợi pe_out'], [{ to: 'S_M6A_T1_CAP', cond: 'luôn chuyển' }]);
+addState(61, 'S_M6A_T1_CAP', 'MAMBA', 'M6', '[Term1] Chốt term1_reg[0..15] <= pe_out.', ['term1_reg[0..15] <= pe_out'], [{ to: 'S_M6A_T2_READ', cond: 'luôn chuyển' }]);
+
+// M6a T2
+addState(62, 'S_M6A_T2_READ', 'MAMBA', 'M6', '[Term2] Đọc u_silu từ B_U_SAFE (ram_b).', ['bank_sel <= 1; m_rd_addr <= B_U_SAFE + t_stride_m + c_grp_m'], [{ to: 'S_M6A_T2_WAIT', cond: 'luôn chuyển' }]);
+addState(64, 'S_M6A_T2_WAIT', 'MAMBA', 'M6', '[Term2] Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M6A_T2_LATCH', cond: 'luôn chuyển' }]);
+addState(65, 'S_M6A_T2_LATCH', 'MAMBA', 'M6', '[Term2] Nhân vector dB_reg ⊙ u_silu.', ['pe_A_vec <= dB_reg; pe_B <= m_rd_data; pe_op_mode <= MODE_MUL'], [{ to: 'S_M6A_T2_WAIT2', cond: 'luôn chuyển' }]);
+addState(66, 'S_M6A_T2_WAIT2', 'MAMBA', 'M6', '[Term2] Chờ PE_Array.', ['Đợi pe_out'], [{ to: 'S_M6A_T2_CAP', cond: 'luôn chuyển' }]);
+addState(67, 'S_M6A_T2_CAP', 'MAMBA', 'M6', '[Term2] Chốt term2_reg[0..15] <= pe_out.', ['term2_reg[0..15] <= pe_out'], [{ to: 'S_M6A_HW', cond: 'luôn chuyển' }]);
+
+// M6a HW & NEXT
+addState(68, 'S_M6A_HW', 'MAMBA', 'M6', 'Cộng bão hòa h[t] = sat_add16(term1, term2) và ghi vào A_H_STATE.', ['bank_sel <= 1; m_we <= 1; m_wr_addr <= A_H_STATE...; m_wr_data <= sat_add16(term1, term2)'], [{ to: 'S_M6A_NEXT', cond: 'luôn chuyển' }]);
+addState(69, 'S_M6A_NEXT', 'MAMBA', 'M6', 'Lặp s_idx (0..15) và c_grp_m cho timestep t_cnt hiện tại; xong chuyển ngay sang M6b.',
+  ['pe_a_is_vector <= 0'],
+  [{ to: 'S_M6A_DA_READ', cond: 's_idx != 15 || c_grp_m != ch_m_last' }, { to: 'S_M6B_INIT', cond: 'xong M6a của t_cnt hiện tại' }]);
+
+// M6b
+addState(70, 'S_M6B_INIT', 'MAMBA', 'M6', 'Khởi tạo vòng quét s_idx=0 cho tính y = Σ(C·h) + D·u.', ['s_idx <= 0; bank_sel <= 0'], [{ to: 'S_M6B_RH_READ', cond: 'luôn chuyển' }]);
+addState(71, 'S_M6B_RH_READ', 'MAMBA', 'M6', 'Đọc h[t, s_idx] từ A_H_STATE (ram_a).', ['bank_sel <= 0; m_rd_addr <= A_H_STATE + s_idx*CH_M + c_grp_m'], [{ to: 'S_M6B_RH_WAIT', cond: 'luôn chuyển' }]);
+addState(72, 'S_M6B_RH_WAIT', 'MAMBA', 'M6', 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M6B_RH_LATCH', cond: 'luôn chuyển' }]);
+addState(73, 'S_M6B_RH_LATCH', 'MAMBA', 'M6', 'Chốt h_reg <= m_rd_data.', ['h_reg <= m_rd_data'], [{ to: 'S_M6B_RC_READ', cond: 'luôn chuyển' }]);
+addState(74, 'S_M6B_RC_READ', 'MAMBA', 'M6', 'Đọc C_scalar từ B_X_CONV (ram_b).', ['bank_sel <= 1; m_rd_addr <= B_X_CONV + t_stride_xp + c_grp_offset'], [{ to: 'S_M6B_RC_WAIT', cond: 'luôn chuyển' }]);
+addState(75, 'S_M6B_RC_WAIT', 'MAMBA', 'M6', 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M6B_RC_LATCH', cond: 'luôn chuyển' }]);
+addState(76, 'S_M6B_RC_LATCH', 'MAMBA', 'M6', 'Tích lũy vector h_reg ⊙ C_scalar bằng PE_Array MODE_MAC.', ['pe_A_vec <= h_reg; pe_B <= {16{C_scalar}}; pe_op_mode <= MODE_MAC; pe_clear <= (s_idx==0)'], [{ to: 'S_M6B_RC_WAIT2', cond: 'luôn chuyển' }]);
+addState(77, 'S_M6B_RC_WAIT2', 'MAMBA', 'M6', 'Xóa pe_B=0, chờ PE_Array tích lũy.', ['pe_B <= 0'], [{ to: 'S_M6B_S_NEXT', cond: 'luôn chuyển' }]);
+addState(78, 'S_M6B_S_NEXT', 'MAMBA', 'M6', 'Lặp s_idx (0..15) để cộng dồn đủ 16 trạng thái.', ['s_idx++ hoặc sang CAP_Y'], [{ to: 'S_M6B_RH_READ', cond: 's_idx != 15' }, { to: 'S_M6B_CAP_Y', cond: 's_idx == 15' }]);
+addState(79, 'S_M6B_CAP_Y', 'MAMBA', 'M6', 'Chốt y_acc_reg[0..15] <= pe_out = Σ_s(C·h).', ['y_acc_reg[0..15] <= pe_out'], [{ to: 'S_M6B_DU_READ', cond: 'luôn chuyển' }]);
+addState(80, 'S_M6B_DU_READ', 'MAMBA', 'M6', 'Đọc u_silu (B_U_SAFE) và tham số skip D (W_DPARAM_BASE).', ['bank_sel <= 1; m_rd_addr <= B_U_SAFE...; w_rd_addr <= W_DPARAM_BASE + c_grp_m'], [{ to: 'S_M6B_DU_WAIT', cond: 'luôn chuyển' }]);
+addState(81, 'S_M6B_DU_WAIT', 'MAMBA', 'M6', 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data, w_rd_data'], [{ to: 'S_M6B_DU_LATCH', cond: 'luôn chuyển' }]);
+addState(82, 'S_M6B_DU_LATCH', 'MAMBA', 'M6', 'Nhân vector D ⊙ u_silu bằng PE_Array MODE_MUL.', ['pe_A_vec <= w_rd_data; pe_B <= m_rd_data; pe_op_mode <= MODE_MUL'], [{ to: 'S_M6B_DU_WAIT2', cond: 'luôn chuyển' }]);
+addState(83, 'S_M6B_DU_WAIT2', 'MAMBA', 'M6', 'Chờ PE_Array.', ['Đợi pe_out'], [{ to: 'S_M6B_DU_CAP', cond: 'luôn chuyển' }]);
+addState(84, 'S_M6B_DU_CAP', 'MAMBA', 'M6', 'Chốt du_reg[0..15] <= pe_out.', ['du_reg[0..15] <= pe_out'], [{ to: 'S_M6B_WRITE', cond: 'luôn chuyển' }]);
+addState(85, 'S_M6B_WRITE', 'MAMBA', 'M6', 'Ghi y_ssm = sat_add16(y_acc, du) vào B_Y_SSM (8000, ram_b).', ['bank_sel <= 0; m_we <= 1; m_wr_addr <= B_Y_SSM + t_stride_m + c_grp_m'], [{ to: 'S_M6B_NEXT', cond: 'luôn chuyển' }]);
+addState(86, 'S_M6B_NEXT', 'MAMBA', 'M6', 'ĐIỂM XEN KẼ QUAN TRỌNG: Xong c_grp_m của t_cnt → tăng t_cnt và quay về M6a; xong toàn bộ t_cnt → sang M7.',
+  ['pe_a_is_vector <= 0'],
+  [
+    { to: 'S_M6B_INIT', cond: 'c_grp_m != ch_m_last' },
+    { to: 'S_M6A_DA_READ', cond: 'c_grp_m==ch_m_last && t_cnt != t_last (t_cnt++)' },
+    { to: 'S_M7_RY_READ', cond: 'c_grp_m==ch_m_last && t_cnt == t_last' }
+  ]);
+
+// --- MAMBA 3.9: M7 & M8 ---
+addState(100, 'S_M7_RY_READ', 'MAMBA', 'M7_M8', '[M7] Đọc y_ssm từ B_Y_SSM (ram_b).', ['bank_sel <= 1; m_rd_addr <= B_Y_SSM + t_stride_m + c_grp_m'], [{ to: 'S_M7_RY_WAIT', cond: 'luôn chuyển' }]);
+addState(101, 'S_M7_RY_WAIT', 'MAMBA', 'M7_M8', '[M7] Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_M7_RY_LATCH', cond: 'luôn chuyển' }]);
+addState(102, 'S_M7_RY_LATCH', 'MAMBA', 'M7_M8', '[M7] Chốt y_reg <= m_rd_data.', ['y_reg <= m_rd_data'], [{ to: 'S_M7_RZ_READ', cond: 'luôn chuyển' }]);
+addState(103, 'S_M7_RZ_READ', 'MAMBA', 'M7_M8', '[M7] Đọc z_gate từ A_Z_GATE (ram_a) đưa vào Silu_LUT.', ['bank_sel <= 0; m_rd_addr <= A_Z_GATE + t_stride_m + c_grp_m'], [{ to: 'S_M7_RZ_WAIT', cond: 'luôn chuyển' }]);
+addState(104, 'S_M7_RZ_WAIT', 'MAMBA', 'M7_M8', '[M7] Chờ BRAM 1 chu kỳ.', ['Silu_LUT tính tổ hợp SiLU(z)'], [{ to: 'S_M7_RZ_LATCH', cond: 'luôn chuyển' }]);
+addState(105, 'S_M7_RZ_LATCH', 'MAMBA', 'M7_M8', '[M7] Nhân vector y_reg ⊙ SiLU(z) bằng PE_Array MODE_MUL.', ['pe_A_vec <= y_reg; pe_B <= silu_o; pe_op_mode <= MODE_MUL'], [{ to: 'S_M7_PE_WAIT2', cond: 'luôn chuyển' }]);
+addState(106, 'S_M7_PE_WAIT2', 'MAMBA', 'M7_M8', '[M7] Chờ PE_Array.', ['Đợi pe_out'], [{ to: 'S_M7_WRITE', cond: 'luôn chuyển' }]);
+addState(107, 'S_M7_WRITE', 'MAMBA', 'M7_M8', '[M7] Ghi đè y_gated tại chỗ vào B_Y_SSM (ram_b).', ['bank_sel <= 0; m_we <= 1; m_wr_addr <= B_Y_SSM + t_stride_m + c_grp_m'], [{ to: 'S_M7_NEXT', cond: 'luôn chuyển' }]);
+addState(108, 'S_M7_NEXT', 'MAMBA', 'M7_M8', '[M7] Lặp c_grp_m, t_cnt; xong chuyển M8.', ['pe_a_is_vector <= 0'], [{ to: 'S_M7_RY_READ', cond: 'còn c_grp_m hoặc t_cnt' }, { to: 'S_M8_MAC', cond: 'xong M7' }]);
+addState(109, 'S_M8_MAC', 'MAMBA', 'M7_M8', '[M8] MAC out_proj (d_inner → d_out).',
+  ['m_rd_addr <= B_Y_SSM + t_stride_m + mac_idx[7:4]', 'w_rd_addr <= W_OUTPROJ_BASE + c_grp*d_inner + mac_idx'],
+  [{ to: 'S_M8_MAC', cond: 'substep 0..2 hoặc mac_idx != d_inner_last' }, { to: 'S_M8_WAIT', cond: 'substep==2 && mac_idx==d_inner_last' }],
+  { substeps: ['0: Set địa chỉ đọc', '1: Chờ BRAM', '2: Scalar MAC'] });
+addState(110, 'S_M8_WAIT', 'MAMBA', 'M7_M8', '[M8] Chờ PE_Array 1 chu kỳ.', ['Đợi pe_out'], [{ to: 'S_M8_WRITE', cond: 'luôn chuyển' }]);
+addState(111, 'S_M8_WRITE', 'MAMBA', 'M7_M8', '[M8] Ghi mamba_out vào A_MAMBA_OUT (8000, ram_a).', ['bank_sel <= 1; m_we <= 1; m_wr_addr <= A_MAMBA_OUT + t_stride_out + c_grp'], [{ to: 'S_M8_NEXT', cond: 'luôn chuyển' }]);
+addState(112, 'S_M8_NEXT', 'MAMBA', 'M7_M8', '[M8] Lặp c_grp, t_cnt; xong bật done_mamba=1 và sang Phase 4 Final.',
+  ['Xong hết: done_mamba <= 1; c_rd_addr <= C_INC_SCALE'],
+  [{ to: 'S_M8_MAC', cond: 'còn c_grp hoặc t_cnt' }, { to: 'S_FIN_READ', cond: 'xong M8 [done_mamba=1]' }]);
+
+// --- FINAL ---
+addState(33, 'S_FIN_READ', 'FINAL', null, 'Đọc nhánh Inception tương ứng và hệ số C_INC_SCALE.', ['bank_sel <= fin_branch_bank; m_rd_addr <= fin_branch_base...; c_rd_addr <= C_INC_SCALE + c_grp'], [{ to: 'S_FIN_WAIT', cond: 'luôn chuyển' }]);
+addState(34, 'S_FIN_WAIT', 'FINAL', null, 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data, c_rd_data'], [{ to: 'S_FIN_MUL', cond: 'luôn chuyển' }]);
+addState(35, 'S_FIN_MUL', 'FINAL', null, 'Chốt incep_reg, tạm lưu scale vào m_wr_data, phát đọc C_INC_SHIFT.', ['incep_reg <= m_rd_data; m_wr_data <= c_rd_data; c_rd_addr <= C_INC_SHIFT + c_grp'], [{ to: 'S_FIN_WAIT2', cond: 'luôn chuyển' }]);
+addState(36, 'S_FIN_WAIT2', 'FINAL', null, 'Phát đọc A_MAMBA_OUT từ ram_a.', ['bank_sel <= 0; m_rd_addr <= A_MAMBA_OUT + t_stride_out + c_grp'], [{ to: 'S_FIN_READ_M', cond: 'luôn chuyển' }]);
+addState(113, 'S_FIN_READ_M', 'FINAL', null, 'Chờ đường ống đọc A_MAMBA_OUT (cycle 1).', ['Đợi BRAM'], [{ to: 'S_FIN_WAIT_M', cond: 'luôn chuyển' }]);
+addState(114, 'S_FIN_WAIT_M', 'FINAL', null, 'Chờ đường ống đọc A_MAMBA_OUT (cycle 2).', ['Đợi m_rd_data hợp lệ'], [{ to: 'S_FIN_WRITE', cond: 'luôn chuyển' }]);
+addState(37, 'S_FIN_WRITE', 'FINAL', null, 'Tính sat_add16(bn_relu(incep), relu16(mamba)) và ghi FINAL_OUT.',
+  ['c_grp==0 → ghi B_FINAL_OUT(0) ram_b', 'c_grp≥1 → ghi A_FINAL_OUT(12000) ram_a'], [{ to: 'S_FIN_NEXT', cond: 'luôn chuyển' }]);
+addState(38, 'S_FIN_NEXT', 'FINAL', null, 'Cập nhật t_cnt, c_grp. Khi xong FIN, rẽ 3 nhánh theo cascade_mode & head_mode.',
+  ['m_we <= 0'],
+  [
+    { to: 'S_FIN_READ', cond: 'còn t_cnt hoặc c_grp' },
+    { to: 'S_CASCADE_RA', cond: 'xong FIN && cascade_mode_reg==1' },
+    { to: 'S_GAP_READ', cond: 'xong FIN && !cascade_mode_reg && head_mode_reg==1' },
+    { to: 'S_DONE', cond: 'xong FIN && !cascade_mode_reg && !head_mode_reg [done_all=1]' }
+  ]);
+
+// --- CASCADE ---
+addState(125, 'S_CASCADE_RA', 'CASCADE', null, 'Phát đọc FINAL[c_grp][src_t_a].', ['bank_sel <= (c_grp==0 ? 1 : 0); m_rd_addr <= FINAL_BASE + src_t_a*CH_OUT + c_grp'], [{ to: 'S_CASCADE_WA', cond: 'luôn chuyển' }]);
+addState(87, 'S_CASCADE_WA', 'CASCADE', null, 'Chờ BRAM 1 chu kỳ cho lần đọc A.', ['Đợi m_rd_data'], [{ to: 'S_CASCADE_RB', cond: 'luôn chuyển' }]);
+addState(126, 'S_CASCADE_RB', 'CASCADE', null, 'Chốt max_buf <= m_rd_data; nếu need_pool=1 thì phát đọc src_t_b.', ['max_buf <= m_rd_data; nếu need_pool_reg phát đọc src_t_b'], [{ to: 'S_CASCADE_WB', cond: 'luôn chuyển' }]);
+addState(88, 'S_CASCADE_WB', 'CASCADE', null, 'Chờ BRAM 1 chu kỳ cho lần đọc B.', ['Đợi m_rd_data (pool)'], [{ to: 'S_CASCADE_WR', cond: 'luôn chuyển' }]);
+addState(127, 'S_CASCADE_WR', 'CASCADE', null, 'Ghi A_INPUT_BASE (ram_a) với elem_max16 (pool) hoặc max_buf (copy).',
+  ['m_we <= 1; bank_sel <= 1; m_wr_addr <= A_INPUT_BASE + t_out_cnt*CH_OUT + c_grp'],
+  [{ to: 'S_CASCADE_RA', cond: 'còn t_out_cnt hoặc c_grp' }, { to: 'S_DONE', cond: 'xong hết [done_all=1]' }]);
+
+// --- GAP ---
+addState(133, 'S_GAP_READ', 'GAP', null, 'Đọc FINAL_OUT[gap_c_grp][gap_t].', ['bank_sel <= (gap_c_grp==0 ? 1 : 0); m_rd_addr <= FINAL_BASE + gap_t*CH_OUT + gap_c_grp'], [{ to: 'S_GAP_WAIT', cond: 'luôn chuyển' }]);
+addState(134, 'S_GAP_WAIT', 'GAP', null, 'Chờ BRAM 1 chu kỳ.', ['Đợi m_rd_data'], [{ to: 'S_GAP_LATCH', cond: 'luôn chuyển' }]);
+addState(135, 'S_GAP_LATCH', 'GAP', null, 'Cộng dồn 16 lane có dấu (mở rộng 24-bit) vào gap_sum.', ['gap_sum[gap_c_grp][0..15] += sign_ext24(m_rd_data)'], [{ to: 'S_GAP_NEXT', cond: 'luôn chuyển' }]);
+addState(136, 'S_GAP_NEXT', 'GAP', null, 'Lặp gap_t (0..T_GAP-1) và gap_c_grp (0..CH_OUT-1).', ['Xong tích lũy → chuyển sang S_GAP_FINALIZE'], [{ to: 'S_GAP_READ', cond: 'còn gap_t hoặc gap_c_grp' }, { to: 'S_GAP_FINALIZE', cond: 'xong tích lũy' }]);
+addState(137, 'S_GAP_FINALIZE', 'GAP', null, 'Nhân gap_sum với INV_T_Q15 (131), dịch phải 15 bit, bão hòa 16-bit vào gap_q_reg.', ['gap_q_reg[gap_c_grp] <= sat_mul_q15(gap_sum[gap_c_grp])'], [{ to: 'S_GAP_FIN_NEXT', cond: 'luôn chuyển' }]);
+addState(138, 'S_GAP_FIN_NEXT', 'GAP', null, 'Lặp finalize các nhóm; xong bật done_gap=1 và nạp C_FC_BIAS.',
+  ['Xong hết: done_gap <= 1; c_rd_addr <= C_FC_BIAS'],
+  [{ to: 'S_GAP_FINALIZE', cond: 'gap_c_grp != ch_out_last' }, { to: 'S_FC_LOAD_BIAS', cond: 'gap_c_grp == ch_out_last [done_gap=1]' }]);
+addState(139, 'S_GAP_DONE', 'GAP', null, 'CẢNH BÁO AUDIT: State dự phòng (unreachable) trong case(state), nhảy về S_IDLE.',
+  ['Không có state nào chuyển tới (comment: reserved for GAP-only)'], [{ to: 'S_IDLE', cond: 'luôn chuyển (nếu gọi)' }], { unused: true });
+
+// --- FC ---
+addState(140, 'S_FC_LOAD_BIAS', 'FC', null, 'Chờ 1 chu kỳ đọc C_FC_BIAS từ ram_const.', ['Đợi c_rd_data'], [{ to: 'S_FC_BIAS_WAIT', cond: 'luôn chuyển' }]);
+addState(141, 'S_FC_BIAS_WAIT', 'FC', null, 'Chốt fc_bias_lane[0..4] và phát đọc trọng số đầu tiên W_FC_BASE.', ['fc_bias_lane[0..4] <= c_rd_data[0..79]; w_rd_addr <= W_FC_BASE'], [{ to: 'S_FC_MAC', cond: 'luôn chuyển' }]);
+addState(142, 'S_FC_MAC', 'FC', null, 'MAC nối tiếp 1 lane/cycle (1 DSP) cho 128 đầu vào (8 nhóm × 16 lane).',
+  ['fc_acc <= fc_acc + w_rd_data[fc_lane] * fc_gap_word[fc_lane]'],
+  [{ to: 'S_FC_MAC', cond: 'substep 0..2, fc_lane 0..15, fc_grp_in 0..7' }, { to: 'S_FC_WAIT', cond: 'substep==2 && fc_lane==15 && fc_grp_in==7' }],
+  { substeps: ['0: Set w_rd_addr, chốt fc_gap_word <= gap_q_reg[fc_grp_in]', '1: Chờ BRAM', '2: Lặp fc_lane 0..15 tích lũy vào fc_acc'] });
+addState(143, 'S_FC_WAIT', 'FC', null, 'Chờ 1 chu kỳ ổn định fc_acc.', ['Đợi fc_acc'], [{ to: 'S_FC_NEXT_CLASS', cond: 'luôn chuyển' }]);
+addState(144, 'S_FC_NEXT_CLASS', 'FC', null, 'Dịch phải FRAC_BITS(11), bão hòa, cộng bias → ghi logit0..4.',
+  ['logit[fc_class] <= sat_add16(sat16(fc_acc >>> 11), fc_bias_lane[fc_class])'],
+  [{ to: 'S_FC_MAC', cond: 'fc_class != 4 (fc_class++)' }, { to: 'S_FC_FINALIZE', cond: 'fc_class == 4' }]);
+addState(145, 'S_FC_FINALIZE', 'FC', null, 'Bật cờ done_fc = 1.', ['done_fc <= 1'], [{ to: 'S_FC_DONE', cond: 'luôn chuyển' }]);
+addState(146, 'S_FC_DONE', 'FC', null, 'Bật done_all = 1 và quay về S_IDLE.', ['done_phase1 = done_inception = done_mamba = done_all = 1'], [{ to: 'S_IDLE', cond: 'luôn chuyển' }]);
+
+// ============================================================================
+// 2. MEMORY MAP DATA (RAM-2 COMPACT LAYOUT)
+// ============================================================================
+const MEM_BANKS = [
+  {
+    id: 'ram_a', name: 'Bank A — ram_a (URAM 20K × 256-bit)', peak: 'Peak 17,256 / 20,480 words', total: 20480,
+    regions: [
+      { id: 'A_0', name: 'A_INPUT_BASE | A_X_INNER | A_BOT_OUT', start: 0, end: 8000, color: '#3b82f6',
+        desc: 'Vùng dùng chung 3 vòng đời tách biệt thời gian: INPUT (Encoder→P1), BOT_OUT (Inception), X_INNER / u_silu / delta (Mamba M1a..M6a).',
+        writers: ['ENCODER', 'INCEPTION', 'MAMBA', 'CASCADE'], readers: ['P1', 'INCEPTION', 'MAMBA'] },
+      { id: 'A_8000', name: 'A_Z_GATE (nửa đầu) | A_MAMBA_OUT', start: 8000, end: 12000, color: '#8b5cf6',
+        desc: 'Z_GATE sống từ M1b..M7; sau M7 chết nên M8 ghi đè A_MAMBA_OUT vào [8000..12000).',
+        writers: ['MAMBA'], readers: ['MAMBA', 'FINAL'] },
+      { id: 'A_12000', name: 'A_Z_GATE (nửa sau) | A_FINAL_OUT', start: 12000, end: 16000, color: '#f59e0b',
+        desc: 'Nửa sau Z_GATE (chết sau M7); pha FINAL ghi c_grp≥1 vào [12000..16000) không đụng A_MAMBA_OUT.',
+        writers: ['MAMBA', 'FINAL'], readers: ['MAMBA', 'CASCADE', 'GAP'] },
+      { id: 'A_16000', name: 'A_CH1_OUT (Inception B1)', start: 16000, end: 17000, color: '#10b981',
+        desc: 'Slot riêng cho ngõ ra nhánh Inception B1 (MaxPool+Conv), sống từ BR đến FINAL.',
+        writers: ['INCEPTION'], readers: ['FINAL'] },
+      { id: 'A_17000', name: 'A_H_STATE (SSM Hidden State)', start: 17000, end: 17256, color: '#a855f7',
+        desc: 'Trạng thái ẩn h (CH_M × 16 words), sống trong M6a/M6b.',
+        writers: ['MAMBA'], readers: ['MAMBA'] },
+    ]
+  },
+  {
+    id: 'ram_b', name: 'Bank B — ram_b (URAM 20K × 256-bit)', peak: 'Peak 20,000 / 20,480 words', total: 20480,
+    regions: [
+      { id: 'B_0', name: 'B_P1_OUT | B_X_CONV | B_FINAL_OUT', start: 0, end: 8000, color: '#0ea5e9',
+        desc: 'Dùng chung tuần tự: P1_OUT (P1..M1b) → X_CONV/X_PROJ (M2..M6b) → FINAL_OUT c_grp=0 (FIN..end).',
+        writers: ['P1', 'MAMBA', 'FINAL'], readers: ['INCEPTION', 'MAMBA', 'CASCADE', 'GAP'] },
+      { id: 'B_8000', name: 'B_U_SAFE | B_Y_SSM', start: 8000, end: 16000, color: '#8b5cf6',
+        desc: 'B_U_SAFE lưu bản sao u_silu (M3CP..M6b); B_Y_SSM lưu ngõ ra SSM và y_gated (M6b..M8).',
+        writers: ['MAMBA'], readers: ['MAMBA'] },
+      { id: 'B_16000', name: 'B_CH2_OUT (Inception k=9)', start: 16000, end: 17000, color: '#10b981',
+        desc: 'Ngõ ra nhánh Inception B2 (k=9).', writers: ['INCEPTION'], readers: ['FINAL'] },
+      { id: 'B_17000', name: 'B_CH3_OUT (Inception k=19)', start: 17000, end: 18000, color: '#10b981',
+        desc: 'Ngõ ra nhánh Inception B3 (k=19).', writers: ['INCEPTION'], readers: ['FINAL'] },
+      { id: 'B_18000', name: 'B_CH4_OUT (Inception k=39)', start: 18000, end: 19000, color: '#10b981',
+        desc: 'Ngõ ra nhánh Inception B4 (k=39).', writers: ['INCEPTION'], readers: ['FINAL'] },
+      { id: 'B_19000', name: 'B_ENC_IN_BASE (Raw 12-lead ECG)', start: 19000, end: 20000, color: '#0ea5e9',
+        desc: 'Đuôi trống ram_b chứa 1000 bước tín hiệu 12-lead thô cho D2 Encoder.', writers: [], readers: ['ENCODER'] },
+    ]
+  },
+  {
+    id: 'ram_w', name: 'Weight RAM — ram_weight (BRAM 16K × 256-bit)', peak: 'Dynamic per-block + D2 tail [14000..14104)', total: 16384,
+    regions: [
+      { id: 'W_P1', name: 'W_P1_BASE (0) + W_BOT / W_B1..B4', start: 0, end: 4000, color: '#10b981',
+        desc: 'Trọng số Phase 1 và 5 nhánh Inception (địa chỉ tính động theo CH_IN, CH_OUT).', writers: [], readers: ['P1', 'INCEPTION'] },
+      { id: 'W_M', name: 'W_M_X / W_M_Z / W_M_DW / W_XPROJ / W_DT / W_ALOG / W_D / W_OUT', start: 4000, end: 13999, color: '#8b5cf6',
+        desc: 'Toàn bộ trọng số Mamba (địa chỉ nối tiếp động theo CH_M và DT_RANK).', writers: [], readers: ['MAMBA'] },
+      { id: 'W_ENC', name: 'W_ENC_BASE (14000..14063)', start: 14000, end: 14064, color: '#0ea5e9',
+        desc: '64 words trọng số D2 Encoder (12→64).', writers: [], readers: ['ENCODER'] },
+      { id: 'W_FC', name: 'W_FC_BASE (14064..14103)', start: 14064, end: 14104, color: '#f43f5e',
+        desc: '40 words trọng số D2 FC (5 lớp × 8 nhóm đầu vào).', writers: [], readers: ['FC'] },
+    ]
+  },
+  {
+    id: 'ram_c', name: 'Const RAM — ram_const (BRAM 128 × 256-bit)', peak: '69 / 128 words used', total: 128,
+    regions: [
+      { id: 'C_0', name: 'C_P1_BIAS (0..7)', start: 0, end: 8, color: '#3b82f6', desc: 'Bias Phase 1 (tối đa 8 nhóm).', writers: [], readers: ['P1'] },
+      { id: 'C_8', name: 'C_INC_SCALE (8..15) & C_INC_SHIFT (16..23)', start: 8, end: 24, color: '#f59e0b', desc: 'Hệ số BN scale & shift cho Phase 4 Final.', writers: [], readers: ['FINAL'] },
+      { id: 'C_24', name: 'C_M_DW_BIAS (24..39) & C_M_DT_BIAS (40..55)', start: 24, end: 56, color: '#8b5cf6', desc: 'Bias cho M2 Depthwise Conv và M5 dt_proj.', writers: [], readers: ['MAMBA'] },
+      { id: 'C_56', name: 'C_NORM_W (56..63)', start: 56, end: 64, color: '#a855f7', desc: 'Trọng số gamma của RMSNorm.', writers: [], readers: ['MAMBA'] },
+      { id: 'C_64', name: 'C_ENC_BIAS (64..67)', start: 64, end: 68, color: '#0ea5e9', desc: '4 words bias cho D2 Encoder.', writers: [], readers: ['ENCODER'] },
+      { id: 'C_68', name: 'C_FC_BIAS (68)', start: 68, end: 69, color: '#f43f5e', desc: '1 word bias cho 5 lớp FC (lanes 0..4).', writers: [], readers: ['FC'] },
+    ]
+  }
+];
+
+// ============================================================================
+// 3. APPLICATION STATE
+// ============================================================================
+const appState = {
+  view: 'diagram',         // 'diagram' | 'mindmap' | 'memmap'
+  drillStack: [],          // [] = Macro; ['MAMBA'] = Mamba subblocks; ['MAMBA','M6'] or ['P1'] = State-level
+  selected: { type: 'phase', id: 'MAMBA' },
+  sim: { enc_mode: 1, cascade_mode: 0, need_pool: 0, head_mode: 1 },
+  blockConfig: 'blk01',
+  memFilterPhase: null,
+  transform: { x: 40, y: 40, k: 1 },
+  mindmapExpanded: new Set(['ROOT', 'MAMBA']),
+};
+
+// ============================================================================
+// 4. ACTIVE EXECUTION PATH SIMULATOR LOGIC
+// ============================================================================
+function getActiveMacroPhases() {
+  const { enc_mode, cascade_mode, head_mode } = appState.sim;
+  const active = new Set(['IDLE', 'P1', 'INCEPTION', 'MAMBA', 'FINAL']);
+  if (enc_mode) active.add('ENCODER');
+  if (cascade_mode) {
+    active.add('CASCADE');
+    active.add('DONE');
+  } else if (head_mode) {
+    active.add('GAP');
+    active.add('FC');
+  } else {
+    active.add('DONE');
+  }
+  return active;
+}
+
+function isMacroEdgeActive(from, to) {
+  const { enc_mode, cascade_mode, head_mode } = appState.sim;
+  if (from === 'IDLE' && to === 'ENCODER') return !!enc_mode;
+  if (from === 'IDLE' && to === 'P1') return !enc_mode;
+  if (from === 'ENCODER' && to === 'P1') return !!enc_mode;
+  if (from === 'P1' && to === 'INCEPTION') return true;
+  if (from === 'INCEPTION' && to === 'MAMBA') return true;
+  if (from === 'MAMBA' && to === 'FINAL') return true;
+  if (from === 'FINAL' && to === 'CASCADE') return !!cascade_mode;
+  if (from === 'FINAL' && to === 'GAP') return !cascade_mode && !!head_mode;
+  if (from === 'FINAL' && to === 'DONE') return !cascade_mode && !head_mode;
+  if (from === 'CASCADE' && to === 'DONE') return !!cascade_mode;
+  if (from === 'GAP' && to === 'FC') return !cascade_mode && !!head_mode;
+  if (from === 'FC' && to === 'IDLE') return !cascade_mode && !!head_mode;
+  if (from === 'DONE' && to === 'IDLE') return !!cascade_mode || !head_mode;
+  return false;
+}
+
+// ============================================================================
+// 5. SVG RENDERING ENGINE (STATE DIAGRAM & MIND-MAP)
+// ============================================================================
+const svgEl = document.getElementById('main-svg');
+const viewportEl = document.getElementById('svg-viewport');
+
+function applyTransform() {
+  const { x, y, k } = appState.transform;
+  viewportEl.setAttribute('transform', `translate(${x}, ${y}) scale(${k})`);
+  document.getElementById('zoom-label').textContent = Math.round(k * 100) + '%';
+}
+
+function zoomBy(factor, cx, cy) {
+  const rect = svgEl.getBoundingClientRect();
+  const centerX = cx ?? rect.width / 2;
+  const centerY = cy ?? rect.height / 2;
+  const newK = Math.max(0.22, Math.min(2.6, appState.transform.k * factor));
+  const ratio = newK / appState.transform.k;
+  appState.transform.x = centerX - (centerX - appState.transform.x) * ratio;
+  appState.transform.y = centerY - (centerY - appState.transform.y) * ratio;
+  appState.transform.k = newK;
+  applyTransform();
+}
+
+function fitToScreen() {
+  if (appState.view === 'memmap') return;
+  const bbox = viewportEl.getBBox();
+  if (!bbox.width || !bbox.height) return;
+  const rect = svgEl.getBoundingClientRect();
+  const pad = 48;
+  const k = Math.min(1.25, Math.min((rect.width - pad * 2) / bbox.width, (rect.height - pad * 2) / bbox.height));
+  const x = (rect.width - bbox.width * k) / 2 - bbox.x * k;
+  const y = (rect.height - bbox.height * k) / 2 - bbox.y * k;
+  appState.transform = { x, y, k };
+  applyTransform();
+}
+
+// Pan & Wheel Zoom
+let isPanning = false, panStart = { x: 0, y: 0 };
+svgEl.addEventListener('mousedown', (e) => {
+  if (e.target.closest('.svg-node')) return;
+  isPanning = true;
+  panStart = { x: e.clientX - appState.transform.x, y: e.clientY - appState.transform.y };
+});
+window.addEventListener('mousemove', (e) => {
+  if (!isPanning) return;
+  appState.transform.x = e.clientX - panStart.x;
+  appState.transform.y = e.clientY - panStart.y;
+  applyTransform();
+});
+window.addEventListener('mouseup', () => { isPanning = false; });
+svgEl.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = svgEl.getBoundingClientRect();
+  zoomBy(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - rect.left, e.clientY - rect.top);
+}, { passive: false });
+
+function createSvgEl(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawEdge(parent, x1, y1, x2, y2, opts = {}) {
+  const { label = '', active = false, dimmed = false, color = '#475569', curveOffset = 0, marker = 'arrow-default', dashed = false } = opts;
+  const g = createSvgEl('g', { class: dimmed ? 'edge-dimmed' : '' });
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  let d;
+  if (curveOffset !== 0) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len * curveOffset;
+    const ny = dx / len * curveOffset;
+    d = `M ${x1} ${y1} Q ${mx + nx} ${my + ny} ${x2} ${y2}`;
+  } else {
+    d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+  }
+  const path = createSvgEl('path', {
+    d,
+    fill: 'none',
+    stroke: active ? '#38bdf8' : color,
+    'stroke-width': active ? '2.6' : '1.6',
+    'marker-end': `url(#${active ? 'arrow-active' : marker})`,
+    class: active ? 'edge-active-flow' : '',
+    'stroke-dasharray': dashed && !active ? '5 4' : ''
+  });
+  g.appendChild(path);
+
+  if (label) {
+    const lx = curveOffset !== 0 ? mx + (-((y2 - y1) / (Math.hypot(x2 - x1, y2 - y1) || 1)) * curveOffset * 0.55) : mx;
+    const ly = curveOffset !== 0 ? my + (((x2 - x1) / (Math.hypot(x2 - x1, y2 - y1) || 1)) * curveOffset * 0.55) : my - 8;
+    const bg = createSvgEl('rect', {
+      x: lx - (label.length * 3.2 + 6), y: ly - 9,
+      width: label.length * 6.4 + 12, height: 16, rx: 4,
+      fill: '#0f172a', stroke: active ? '#0284c7' : '#334155', 'stroke-width': '1'
+    });
+    const txt = createSvgEl('text', {
+      x: lx, y: ly + 2.5, 'text-anchor': 'middle',
+      fill: active ? '#7dd3fc' : '#94a3b8',
+      'font-size': '10', 'font-family': 'JetBrains Mono, monospace'
+    });
+    txt.textContent = label;
+    g.appendChild(bg);
+    g.appendChild(txt);
+  }
+  parent.appendChild(g);
+}
+
+// ---------------- RENDER: MACRO PHASE DIAGRAM ----------------
+function renderMacroDiagram() {
+  viewportEl.innerHTML = '';
+  const activeSet = getActiveMacroPhases();
+
+  const nodes = [
+    { id: 'IDLE',      x: 40,  y: 220, w: 140, h: 74, sub: '1 state [0]' },
+    { id: 'ENCODER',   x: 250, y: 90,  w: 190, h: 82, sub: '4+1 states • 12→64' },
+    { id: 'P1',        x: 250, y: 220, w: 190, h: 82, sub: '4 states • Conv1x1+BN' },
+    { id: 'INCEPTION', x: 510, y: 220, w: 200, h: 82, sub: '4 states • 5 nhánh' },
+    { id: 'MAMBA',     x: 780, y: 210, w: 230, h: 102, sub: '94 states • 9 sub-blocks' },
+    { id: 'FINAL',     x: 1080, y: 220, w: 200, h: 82, sub: '8 states • Fusion' },
+    { id: 'CASCADE',   x: 1360, y: 90,  w: 200, h: 82, sub: '5 states • Copy/Pool' },
+    { id: 'GAP',       x: 1360, y: 220, w: 190, h: 82, sub: '6+1 states • Mean' },
+    { id: 'FC',        x: 1620, y: 220, w: 185, h: 82, sub: '7 states • 128→5' },
+    { id: 'DONE',      x: 1620, y: 360, w: 150, h: 70, sub: '1 state [63]' },
+  ];
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  const edges = [
+    { from: 'IDLE', to: 'ENCODER', label: 'enc_mode=1' },
+    { from: 'IDLE', to: 'P1', label: 'enc_mode=0' },
+    { from: 'ENCODER', to: 'P1', label: 'done_encoder' },
+    { from: 'P1', to: 'INCEPTION', label: 'done_phase1' },
+    { from: 'INCEPTION', to: 'MAMBA', label: 'done_inception' },
+    { from: 'MAMBA', to: 'FINAL', label: 'done_mamba' },
+    { from: 'FINAL', to: 'CASCADE', label: 'cascade=1' },
+    { from: 'FINAL', to: 'GAP', label: 'cas=0 & head=1' },
+    { from: 'FINAL', to: 'DONE', label: 'cas=0 & head=0', curve: 45 },
+    { from: 'CASCADE', to: 'DONE', label: 'done_all', curve: -40 },
+    { from: 'GAP', to: 'FC', label: 'done_gap' },
+  ];
+
+  // Draw edges
+  const edgeLayer = createSvgEl('g');
+  edges.forEach(e => {
+    const a = byId[e.from], b = byId[e.to];
+    const active = isMacroEdgeActive(e.from, e.to);
+    let x1 = a.x + a.w, y1 = a.y + a.h / 2;
+    let x2 = b.x, y2 = b.y + b.h / 2;
+    if (e.from === 'ENCODER' && e.to === 'P1') { x1 = a.x + a.w / 2; y1 = a.y + a.h; x2 = b.x + b.w / 2; y2 = b.y; }
+    drawEdge(edgeLayer, x1, y1, x2, y2, { label: e.label, active, dimmed: !active, curveOffset: e.curve || 0 });
+  });
+
+  // Return-to-IDLE arc
+  const retActive = true;
+  const retPath = createSvgEl('path', {
+    d: `M 1695 430 L 1695 480 L 110 480 L 110 294`,
+    fill: 'none', stroke: '#475569', 'stroke-width': '1.5', 'stroke-dasharray': '6 5', 'marker-end': 'url(#arrow-default)'
+  });
+  edgeLayer.appendChild(retPath);
+  const fcRetPath = createSvgEl('path', {
+    d: `M 1712 302 L 1712 480`,
+    fill: 'none', stroke: isMacroEdgeActive('FC', 'IDLE') ? '#38bdf8' : '#475569', 'stroke-width': '1.5', 'stroke-dasharray': '6 5'
+  });
+  edgeLayer.appendChild(fcRetPath);
+  viewportEl.appendChild(edgeLayer);
+
+  // Draw nodes
+  nodes.forEach(n => {
+    const ph = PHASES[n.id];
+    const col = COLORS[ph.colorKey];
+    const isActive = activeSet.has(n.id);
+    const isSel = appState.selected.type === 'phase' && appState.selected.id === n.id;
+
+    const g = createSvgEl('g', { class: `svg-node ${!isActive ? 'node-dimmed' : ''}` });
+    const rect = createSvgEl('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+      fill: col.bg, stroke: isSel ? '#ffffff' : col.border,
+      'stroke-width': isSel ? '2.8' : (isActive ? '2' : '1.4'),
+      filter: isSel ? 'url(#glow-active)' : ''
+    });
+    g.appendChild(rect);
+
+    // Top color bar
+    const bar = createSvgEl('rect', { x: n.x + 12, y: n.y, width: n.w - 24, height: 3, rx: 1.5, fill: col.hex });
+    g.appendChild(bar);
+
+    const title = createSvgEl('text', {
+      x: n.x + n.w / 2, y: n.y + 30, 'text-anchor': 'middle',
+      fill: '#f8fafc', 'font-size': '13', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace'
+    });
+    title.textContent = ph.name;
+    g.appendChild(title);
+
+    const sub = createSvgEl('text', {
+      x: n.x + n.w / 2, y: n.y + 50, 'text-anchor': 'middle',
+      fill: col.text, 'font-size': '11', 'font-family': 'Inter, sans-serif'
+    });
+    sub.textContent = n.sub;
+    g.appendChild(sub);
+
+    if (ph.drillable) {
+      const hint = createSvgEl('text', {
+        x: n.x + n.w / 2, y: n.y + n.h - 10, 'text-anchor': 'middle',
+        fill: '#94a3b8', 'font-size': '9.5', 'font-family': 'Inter, sans-serif'
+      });
+      hint.textContent = 'Double-click để mở chi tiết →';
+      g.appendChild(hint);
+    }
+
+    g.addEventListener('click', (ev) => { ev.stopPropagation(); selectItem('phase', n.id); });
+    g.addEventListener('dblclick', (ev) => { ev.stopPropagation(); if (ph.drillable) drillDown(n.id); });
+    viewportEl.appendChild(g);
+  });
+}
+
+// ---------------- RENDER: MAMBA 9 SUB-BLOCKS ----------------
+function renderMambaSubblocks() {
+  viewportEl.innerHTML = '';
+  const ids = PHASES.MAMBA.subblocks;
+  const cols = 3, w = 260, h = 96, gx = 80, gy = 65;
+  const nodes = ids.map((id, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = r % 2 === 0 ? (idx % cols) : (cols - 1 - (idx % cols)); // snake layout!
+    return { id, x: 50 + c * (w + gx), y: 50 + r * (h + gy), w, h };
+  });
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  const edgeLayer = createSvgEl('g');
+  for (let i = 0; i < ids.length - 1; i++) {
+    const a = byId[ids[i]], b = byId[ids[i + 1]];
+    let x1, y1, x2, y2;
+    if (a.y === b.y) {
+      if (b.x > a.x) { x1 = a.x + a.w; y1 = a.y + a.h / 2; x2 = b.x; y2 = b.y + b.h / 2; }
+      else { x1 = a.x; y1 = a.y + a.h / 2; x2 = b.x + b.w; y2 = b.y + b.h / 2; }
+    } else {
+      x1 = a.x + a.w / 2; y1 = a.y + a.h; x2 = b.x + b.w / 2; y2 = b.y;
+    }
+    drawEdge(edgeLayer, x1, y1, x2, y2, { active: true });
+  }
+  viewportEl.appendChild(edgeLayer);
+
+  nodes.forEach(n => {
+    const sb = MAMBA_SUBBLOCKS[n.id];
+    const col = COLORS.MAMBA;
+    const isSel = appState.selected.type === 'subblock' && appState.selected.id === n.id;
+
+    const g = createSvgEl('g', { class: 'svg-node' });
+    const rect = createSvgEl('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 12,
+      fill: col.bg, stroke: isSel ? '#ffffff' : col.border,
+      'stroke-width': isSel ? '2.8' : '1.8'
+    });
+    g.appendChild(rect);
+
+    const t1 = createSvgEl('text', { x: n.x + 14, y: n.y + 28, fill: '#f8fafc', 'font-size': '13', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace' });
+    t1.textContent = sb.name;
+    g.appendChild(t1);
+
+    const badge = createSvgEl('text', { x: n.x + n.w - 14, y: n.y + 28, 'text-anchor': 'end', fill: '#c4b5fd', 'font-size': '11', 'font-family': 'JetBrains Mono, monospace' });
+    badge.textContent = `${sb.stateCount} states`;
+    g.appendChild(badge);
+
+    const t2 = createSvgEl('text', { x: n.x + 14, y: n.y + 52, fill: '#cbd5e1', 'font-size': '11' });
+    t2.textContent = sb.title.length > 36 ? sb.title.slice(0, 35) + '…' : sb.title;
+    g.appendChild(t2);
+
+    const t3 = createSvgEl('text', { x: n.x + 14, y: n.y + 76, fill: '#94a3b8', 'font-size': '10' });
+    t3.textContent = 'Double-click để xem từng state Verilog →';
+    g.appendChild(t3);
+
+    g.addEventListener('click', (ev) => { ev.stopPropagation(); selectItem('subblock', n.id); });
+    g.addEventListener('dblclick', (ev) => { ev.stopPropagation(); drillDown(n.id); });
+    viewportEl.appendChild(g);
+  });
+}
+
+// ---------------- RENDER: STATE-LEVEL SUB-FSM ----------------
+function renderStateLevelDiagram(stateNames, colorKey) {
+  viewportEl.innerHTML = '';
+  const col = COLORS[colorKey] || COLORS.MAMBA;
+  const cols = stateNames.length > 12 ? 5 : 4;
+  const w = 215, h = 68, gx = 55, gy = 56;
+
+  const nodes = stateNames.map((name, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = r % 2 === 0 ? (idx % cols) : (cols - 1 - (idx % cols));
+    return { name, x: 50 + c * (w + gx), y: 50 + r * (h + gy), w, h };
+  });
+  const byName = Object.fromEntries(nodes.map(n => [n.name, n]));
+
+  const edgeLayer = createSvgEl('g');
+  nodes.forEach((n, idx) => {
+    const st = STATES[n.name];
+    if (!st) return;
+    st.transitions.forEach(tr => {
+      const target = byName[tr.to];
+      if (!target) return; // external transition shown in inspector
+      if (tr.to === n.name) {
+        // Self-loop
+        const loop = createSvgEl('path', {
+          d: `M ${n.x + n.w - 30} ${n.y} C ${n.x + n.w - 30} ${n.y - 26}, ${n.x + n.w + 8} ${n.y - 26}, ${n.x + n.w} ${n.y + 12}`,
+          fill: 'none', stroke: '#a855f7', 'stroke-width': '1.5', 'marker-end': 'url(#arrow-loop)'
+        });
+        edgeLayer.appendChild(loop);
+      } else {
+        const targetIdx = stateNames.indexOf(tr.to);
+        const isBack = targetIdx < idx;
+        let x1, y1, x2, y2;
+        if (n.y === target.y) {
+          if (target.x > n.x) { x1 = n.x + n.w; y1 = n.y + n.h / 2; x2 = target.x; y2 = target.y + target.h / 2; }
+          else { x1 = n.x; y1 = n.y + n.h / 2; x2 = target.x + target.w; y2 = target.y + target.h / 2; }
+        } else {
+          x1 = n.x + n.w / 2; y1 = target.y > n.y ? n.y + n.h : n.y;
+          x2 = target.x + target.w / 2; y2 = target.y > n.y ? target.y : target.y + target.h;
+        }
+        drawEdge(edgeLayer, x1, y1, x2, y2, {
+          color: isBack ? '#a855f7' : '#38bdf8',
+          marker: isBack ? 'arrow-loop' : 'arrow-active',
+          dashed: isBack,
+          curveOffset: isBack ? 34 : 0
+        });
+      }
+    });
+  });
+  viewportEl.appendChild(edgeLayer);
+
+  nodes.forEach(n => {
+    const st = STATES[n.name];
+    const isSel = appState.selected.type === 'state' && appState.selected.id === n.name;
+    const isUnused = !!st.unused;
+
+    const g = createSvgEl('g', { class: 'svg-node' });
+    const rect = createSvgEl('rect', {
+      x: n.x, y: n.y, width: n.w, height: n.h, rx: 10,
+      fill: isUnused ? COLORS.WARN.bg : col.bg,
+      stroke: isSel ? '#ffffff' : (isUnused ? COLORS.WARN.border : col.border),
+      'stroke-width': isSel ? '2.6' : '1.6',
+      'stroke-dasharray': isUnused ? '5 4' : ''
+    });
+    g.appendChild(rect);
+
+    const idBadge = createSvgEl('text', {
+      x: n.x + n.w - 10, y: n.y + 20, 'text-anchor': 'end',
+      fill: isUnused ? '#fde047' : '#94a3b8', 'font-size': '10', 'font-family': 'JetBrains Mono, monospace'
+    });
+    idBadge.textContent = `[${st.id}]`;
+    g.appendChild(idBadge);
+
+    const nm = createSvgEl('text', {
+      x: n.x + 12, y: n.y + 26,
+      fill: '#f8fafc', 'font-size': '11.5', 'font-weight': '700', 'font-family': 'JetBrains Mono, monospace'
+    });
+    nm.textContent = st.name;
+    g.appendChild(nm);
+
+    const desc = createSvgEl('text', {
+      x: n.x + 12, y: n.y + 46,
+      fill: isUnused ? '#fde047' : '#cbd5e1', 'font-size': '10'
+    });
+    const shortDesc = isUnused ? '⚠ UNUSED / UNREACHABLE' : (st.desc.length > 30 ? st.desc.slice(0, 29) + '…' : st.desc);
+    desc.textContent = shortDesc;
+    g.appendChild(desc);
+
+    g.addEventListener('click', (ev) => { ev.stopPropagation(); selectItem('state', n.name); });
+    viewportEl.appendChild(g);
+  });
+}
+
+// ---------------- RENDER: COLLAPSIBLE MIND-MAP ----------------
+function buildMindmapTree() {
+  const root = {
+    id: 'ROOT', label: 'ITM_Top_v3 (136 states)', type: 'root', colorKey: 'ENCODER',
+    children: Object.values(PHASES).map(ph => {
+      if (ph.hasSubblocks) {
+        return {
+          id: ph.id, label: `${ph.name} (${ph.stateCount})`, type: 'phase', refId: ph.id, colorKey: ph.colorKey,
+          children: ph.subblocks.map(sbId => {
+            const sb = MAMBA_SUBBLOCKS[sbId];
+            return {
+              id: `SB_${sbId}`, label: `${sb.name} (${sb.stateCount})`, type: 'subblock', refId: sbId, colorKey: 'MAMBA',
+              children: sb.states.map(stName => ({
+                id: `ST_${stName}`, label: `${stName} [${STATES[stName].id}]`, type: 'state', refId: stName,
+                colorKey: STATES[stName].unused ? 'WARN' : 'MAMBA', children: []
+              }))
+            };
+          })
+        };
+      }
+      return {
+        id: ph.id, label: `${ph.name} (${ph.stateCount})`, type: 'phase', refId: ph.id, colorKey: ph.colorKey,
+        children: ph.states.map(stName => ({
+          id: `ST_${stName}`, label: `${stName} [${STATES[stName].id}]`, type: 'state', refId: stName,
+          colorKey: STATES[stName].unused ? 'WARN' : ph.colorKey, children: []
+        }))
+      };
+    })
+  };
+  return root;
+}
+
+function renderMindmap() {
+  viewportEl.innerHTML = '';
+  const root = buildMindmapTree();
+  const nodeH = 32, vGap = 10, levelX = 275;
+
+  // Compute Y positions recursively
+  let nextY = 30;
+  function layout(node, depth) {
+    node.x = 30 + depth * levelX;
+    const expanded = appState.mindmapExpanded.has(node.id);
+    if (!node.children.length || !expanded) {
+      node.y = nextY;
+      nextY += nodeH + vGap;
+    } else {
+      node.children.forEach(ch => layout(ch, depth + 1));
+      const first = node.children[0], last = node.children[node.children.length - 1];
+      node.y = (first.y + last.y) / 2;
+    }
+  }
+  layout(root, 0);
+
+  const edgeLayer = createSvgEl('g');
+  const nodeLayer = createSvgEl('g');
+
+  function drawTree(node) {
+    const expanded = appState.mindmapExpanded.has(node.id);
+    const col = COLORS[node.colorKey] || COLORS.IDLE;
+    const w = Math.max(170, Math.min(245, node.label.length * 7.2 + 34));
+
+    if (expanded && node.children.length) {
+      node.children.forEach(ch => {
+        const x1 = node.x + w, y1 = node.y + nodeH / 2;
+        const x2 = ch.x, y2 = ch.y + nodeH / 2;
+        const mx = (x1 + x2) / 2;
+        const p = createSvgEl('path', {
+          d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`,
+          fill: 'none', stroke: COLORS[ch.colorKey]?.border || '#475569', 'stroke-width': '1.5', opacity: '0.65'
+        });
+        edgeLayer.appendChild(p);
+        drawTree(ch);
+      });
+    }
+
+    const isSel = (node.type === appState.selected.type && node.refId === appState.selected.id);
+    const g = createSvgEl('g', { class: 'svg-node' });
+    const rect = createSvgEl('rect', {
+      x: node.x, y: node.y, width: w, height: nodeH, rx: 8,
+      fill: col.bg, stroke: isSel ? '#ffffff' : col.border,
+      'stroke-width': isSel ? '2.4' : '1.4',
+      'stroke-dasharray': node.colorKey === 'WARN' ? '4 3' : ''
+    });
+    g.appendChild(rect);
+
+    const txt = createSvgEl('text', {
+      x: node.x + 12, y: node.y + 20,
+      fill: '#f8fafc', 'font-size': '11', 'font-weight': node.type === 'state' ? '500' : '700',
+      'font-family': 'JetBrains Mono, monospace'
+    });
+    txt.textContent = node.label;
+    g.appendChild(txt);
+
+    if (node.children.length) {
+      const btn = createSvgEl('text', {
+        x: node.x + w - 12, y: node.y + 20, 'text-anchor': 'end',
+        fill: col.text, 'font-size': '12', 'font-weight': '700'
+      });
+      btn.textContent = expanded ? '−' : '+';
+      g.appendChild(btn);
+    }
+
+    g.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (node.children.length) {
+        if (appState.mindmapExpanded.has(node.id)) appState.mindmapExpanded.delete(node.id);
+        else appState.mindmapExpanded.add(node.id);
+      }
+      if (node.type !== 'root') selectItem(node.type, node.refId, false);
+      render();
+    });
+    nodeLayer.appendChild(g);
+  }
+
+  drawTree(root);
+  viewportEl.appendChild(edgeLayer);
+  viewportEl.appendChild(nodeLayer);
+}
+
+// ---------------- RENDER: MEMORY MAP ----------------
+function renderMemoryMap() {
+  const container = document.getElementById('memmap-container');
+  const filterPh = appState.memFilterPhase;
+
+  const phaseButtons = ['ALL', 'ENCODER', 'P1', 'INCEPTION', 'MAMBA', 'FINAL', 'CASCADE', 'GAP', 'FC'].map(pid => {
+    const active = (pid === 'ALL' && !filterPh) || filterPh === pid;
+    return `<button onclick="setMemFilter(${pid === 'ALL' ? 'null' : `'${pid}'`})"
+      class="px-2.5 py-1 rounded-md text-xs font-mono border transition-all ${active ? 'bg-sky-600/30 border-sky-400 text-sky-200' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+      ${pid === 'ALL' ? 'Tất cả pha' : pid}
+    </button>`;
+  }).join('');
+
+  const banksHtml = MEM_BANKS.map(bank => {
+    const bars = bank.regions.map(reg => {
+      const isRead = filterPh && reg.readers.includes(filterPh);
+      const isWrite = filterPh && reg.writers.includes(filterPh);
+      const dimmed = filterPh && !isRead && !isWrite;
+      const isSel = appState.selected.type === 'mem' && appState.selected.id === reg.id;
+
+      return `
+        <div onclick="selectItem('mem', '${reg.id}')"
+             class="p-3 rounded-xl border cursor-pointer transition-all ${dimmed ? 'opacity-30' : 'hover:brightness-110'} ${isSel ? 'ring-2 ring-white' : ''}"
+             style="background: ${reg.color}18; border-color: ${isSel ? '#fff' : reg.color}80;">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-mono font-bold text-xs text-white">${reg.name}</span>
+            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-950/70 text-slate-300">[${reg.start} .. ${reg.end})</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed mb-2">${reg.desc}</p>
+          <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+            ${reg.writers.length ? `<span class="px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/60">WRITE: ${reg.writers.join(', ')}</span>` : ''}
+            ${reg.readers.length ? `<span class="px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-300 border border-sky-700/60">READ: ${reg.readers.join(', ')}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <h3 class="font-mono font-bold text-sm text-white">${bank.name}</h3>
+          <span class="font-mono text-xs text-sky-400">${bank.peak}</span>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-2.5">${bars}</div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="max-w-5xl mx-auto space-y-4 pb-10">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+        <span class="text-xs font-medium text-slate-300">Lọc vùng nhớ theo Pha truy cập:</span>
+        <div class="flex flex-wrap gap-1.5">${phaseButtons}</div>
+      </div>
+      ${banksHtml}
+    </div>
+  `;
+}
+
+// ============================================================================
+// 6. RIGHT-SIDE INSPECTOR PANEL
+// ============================================================================
+function renderInspector() {
+  const el = document.getElementById('inspector-content');
+  const cfg = BLOCK_CONFIGS[appState.blockConfig];
+  const { type, id } = appState.selected;
+
+  if (type === 'mem') {
+    const reg = MEM_BANKS.flatMap(b => b.regions.map(r => ({ ...r, bankName: b.name }))).find(r => r.id === id);
+    if (!reg) return;
+    el.innerHTML = `
+      <div class="space-y-3">
+        <span class="inline-block text-[10px] font-mono px-2 py-0.5 rounded border bg-slate-800 text-sky-300 border-sky-700">MEMORY REGION</span>
+        <h2 class="font-mono font-bold text-base text-white">${reg.name}</h2>
+        <div class="text-xs font-mono text-slate-400">${reg.bankName}</div>
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs flex justify-between">
+          <span class="text-slate-400">Địa chỉ:</span>
+          <span class="text-sky-300">[${reg.start} .. ${reg.end}) — ${reg.end - reg.start} words</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">${reg.desc}</p>
+        <div class="space-y-2 pt-2">
+          <div class="text-[11px] font-semibold text-amber-400 uppercase">Pha ghi (Writers)</div>
+          <div class="flex flex-wrap gap-1.5">${reg.writers.length ? reg.writers.map(w => `<button onclick="jumpToPhase('${w}')" class="px-2 py-1 rounded bg-amber-950/70 border border-amber-700/60 text-amber-200 font-mono text-xs hover:brightness-125">${w}</button>`).join('') : '<span class="text-xs text-slate-500">DMA Host load</span>'}</div>
+          <div class="text-[11px] font-semibold text-sky-400 uppercase pt-1">Pha đọc (Readers)</div>
+          <div class="flex flex-wrap gap-1.5">${reg.readers.length ? reg.readers.map(r => `<button onclick="jumpToPhase('${r}')" class="px-2 py-1 rounded bg-sky-950/70 border border-sky-700/60 text-sky-200 font-mono text-xs hover:brightness-125">${r}</button>`).join('') : '<span class="text-xs text-slate-500">—</span>'}</div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (type === 'state') {
+    const st = STATES[id];
+    if (!st) return;
+    const col = st.unused ? COLORS.WARN : (COLORS[PHASES[st.phase]?.colorKey] || COLORS.MAMBA);
+    el.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded border ${col.badge}">${st.phase}${st.subblock ? ' / ' + st.subblock : ''}</span>
+              <span class="text-[11px] font-mono text-slate-400">Encoding: 8'd${st.id}</span>
+            </div>
+            <h2 class="font-mono font-bold text-lg text-white">${st.name}</h2>
+          </div>
+        </div>
+
+        ${st.unused ? `<div class="p-3 rounded-xl bg-yellow-950/50 border border-yellow-600/60 text-yellow-200 text-xs">⚠ <strong>RTL Audit Warning:</strong> State này được khai báo nhưng không bao giờ được thực thi trong FSM hiện tại.</div>` : ''}
+
+        <p class="text-xs text-slate-300 leading-relaxed">${st.desc}</p>
+
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Hành động trong chu kỳ (RTL Actions)</div>
+          <ul class="space-y-1.5 font-mono text-[11px] text-sky-200">
+            ${st.actions.map(a => `<li class="flex gap-2"><span class="text-slate-500">▸</span><span>${a}</span></li>`).join('')}
+          </ul>
+        </div>
+
+        ${st.substeps ? `
+          <div class="p-3 rounded-xl bg-violet-950/30 border border-violet-800/50 space-y-2">
+            <div class="text-[11px] font-semibold text-violet-300 uppercase tracking-wider">Substep FSM nội bộ</div>
+            <div class="space-y-1 font-mono text-[11px] text-slate-200">
+              ${st.substeps.map(s => `<div class="px-2 py-1 rounded bg-slate-900/80 border border-slate-800">${s}</div>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Chuyển trạng thái (Next State Transitions)</div>
+          <div class="space-y-1.5">
+            ${st.transitions.length ? st.transitions.map(tr => `
+              <button onclick="jumpToState('${tr.to}')" class="w-full text-left p-2 rounded-lg bg-slate-950/70 hover:bg-slate-800 border border-slate-800 transition-all flex flex-col gap-0.5">
+                <span class="font-mono text-xs font-bold text-emerald-300">→ ${tr.to} [${STATES[tr.to]?.id ?? '?'}]</span>
+                <span class="font-mono text-[10px] text-slate-400">if (${tr.cond})</span>
+              </button>
+            `).join('') : '<span class="text-xs text-slate-500">Không có nhánh chuyển.</span>'}
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Phase or Subblock inspector
+  const item = type === 'subblock' ? MAMBA_SUBBLOCKS[id] : PHASES[id];
+  if (!item) return;
+  const col = COLORS[item.colorKey] || COLORS.IDLE;
+  const loops = item.getLoops ? item.getLoops(cfg) : [];
+  const canDrill = (type === 'phase' && item.drillable) || type === 'subblock';
+
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded border ${col.badge}">${type === 'subblock' ? 'MAMBA SUB-BLOCK' : 'MACRO PHASE'}</span>
+          <span class="text-[11px] font-mono text-slate-400">${item.stateCount} states • ID: ${item.idRange}</span>
+        </div>
+        <h2 class="font-bold text-base text-white">${item.title}</h2>
+      </div>
+
+      ${canDrill && appState.view === 'diagram' ? `
+        <button onclick="drillDown('${item.id}')"
+                class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-violet-600 hover:from-sky-500 hover:to-violet-500 text-white font-medium text-xs shadow-lg shadow-sky-900/30 flex items-center justify-center gap-2 transition-all">
+          <span>Mở chi tiết các State bên trong (Drill-down)</span>
+          <span>→</span>
+        </button>
+      ` : ''}
+
+      <p class="text-xs text-slate-300 leading-relaxed">${item.desc}</p>
+
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Công thức / Phép toán</div>
+        <div class="font-mono text-[11px] text-amber-300 break-words leading-relaxed">${item.formula}</div>
+      </div>
+
+      ${item.flags && item.flags.length ? `
+        <div class="flex flex-wrap gap-1.5">
+          ${item.flags.map(f => `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/50">⚑ ${f}</span>`).join('')}
+        </div>
+      ` : ''}
+
+      ${loops.length ? `
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Vòng lặp (Ngoài → Trong)</span>
+            <span class="text-[10px] font-mono text-sky-400">${cfg.label}</span>
+          </div>
+          <div class="space-y-1.5">
+            ${loops.map((lp, idx) => `
+              <div class="flex items-center justify-between text-[11px] font-mono px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-800" style="margin-left:${idx * 8}px">
+                <span class="text-violet-300 font-semibold">${lp.name}</span>
+                <span class="text-slate-300">${lp.range}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-[11px]">
+        <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Datapath &amp; Truy cập Bộ nhớ</div>
+        <div class="grid grid-cols-1 gap-1.5 font-mono">
+          <div><span class="text-slate-500">bank_sel:</span> <span class="text-slate-200">${item.datapath.bank_sel}</span></div>
+          <div><span class="text-slate-500">Read:</span> <span class="text-sky-300">${item.datapath.read}</span></div>
+          <div><span class="text-slate-500">Write:</span> <span class="text-amber-300">${item.datapath.write}</span></div>
+          <div><span class="text-slate-500">PE_Array:</span> <span class="text-violet-300">${item.datapath.pe}</span></div>
+          ${item.datapath.units.length ? `<div class="flex flex-wrap gap-1 pt-1">${item.datapath.units.map(u => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 text-[10px]">${u}</span>`).join('')}</div>` : ''}
+        </div>
+      </div>
+
+      ${item.states && item.states.length ? `
+        <div class="space-y-2">
+          <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Danh sách State bên trong (${item.states.length})</div>
+          <div class="grid grid-cols-1 gap-1 max-h-64 overflow-y-auto pr-1">
+            ${item.states.map(sn => {
+              const st = STATES[sn];
+              return `
+                <button onclick="selectItem('state', '${sn}')"
+                        class="text-left px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border ${st.unused ? 'border-yellow-600/60' : 'border-slate-800'} flex items-center justify-between font-mono text-[11px] transition-all">
+                  <span class="${st.unused ? 'text-yellow-300' : 'text-slate-200'}">${st.name}${st.unused ? ' ⚠' : ''}</span>
+                  <span class="text-slate-500">[${st.id}]</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+// ============================================================================
+// 7. NAVIGATION, CONTROLS & SEARCH
+// ============================================================================
+function setView(v) {
+  appState.view = v;
+  ['diagram', 'mindmap', 'memmap'].forEach(t => {
+    const btn = document.getElementById('tab-' + t);
+    if (t === v) btn.className = 'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-sky-600 text-white shadow';
+    else btn.className = 'px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200';
+  });
+  document.getElementById('main-svg').classList.toggle('hidden', v === 'memmap');
+  document.getElementById('canvas-controls').classList.toggle('hidden', v === 'memmap');
+  document.getElementById('memmap-container').classList.toggle('hidden', v !== 'memmap');
+  document.getElementById('mindmap-actions').classList.toggle('hidden', v !== 'mindmap');
+  document.getElementById('mindmap-actions').classList.toggle('flex', v === 'mindmap');
+  render();
+  if (v !== 'memmap') setTimeout(fitToScreen, 20);
+}
+
+function drillDown(targetId) {
+  if (appState.drillStack.length === 0) {
+    appState.drillStack = [targetId];
+    if (targetId === 'MAMBA') selectItem('subblock', 'M1A', false);
+    else if (PHASES[targetId]?.states.length) selectItem('state', PHASES[targetId].states[0], false);
+  } else if (appState.drillStack[0] === 'MAMBA' && MAMBA_SUBBLOCKS[targetId]) {
+    appState.drillStack = ['MAMBA', targetId];
+    selectItem('state', MAMBA_SUBBLOCKS[targetId].states[0], false);
+  }
+  render();
+  setTimeout(fitToScreen, 20);
+}
+
+function goToBreadcrumb(level) {
+  appState.drillStack = appState.drillStack.slice(0, level);
+  if (level === 0) selectItem('phase', 'MAMBA', false);
+  else if (level === 1 && appState.drillStack[0] === 'MAMBA') selectItem('phase', 'MAMBA', false);
+  render();
+  setTimeout(fitToScreen, 20);
+}
+
+function renderBreadcrumb() {
+  const el = document.getElementById('breadcrumb-bar');
+  if (appState.view !== 'diagram') { el.innerHTML = ''; return; }
+  const parts = [{ label: 'ITM_Top_v3 (Macro)', level: 0 }];
+  if (appState.drillStack[0]) parts.push({ label: PHASES[appState.drillStack[0]].name, level: 1 });
+  if (appState.drillStack[1]) parts.push({ label: MAMBA_SUBBLOCKS[appState.drillStack[1]].name, level: 2 });
+
+  el.innerHTML = parts.map((p, i) => `
+    ${i > 0 ? '<span class="text-slate-600">/</span>' : ''}
+    <button onclick="goToBreadcrumb(${p.level})" class="px-2 py-0.5 rounded ${i === parts.length - 1 ? 'bg-sky-950/80 text-sky-300 border border-sky-700/60' : 'text-slate-400 hover:text-white'}">${p.label}</button>
+  `).join('');
+}
+
+function selectItem(type, id, shouldRender = true) {
+  appState.selected = { type, id };
+  if (shouldRender) render();
+  else renderInspector();
+}
+
+function jumpToPhase(phaseId) {
+  appState.view = 'diagram';
+  appState.drillStack = [];
+  appState.selected = { type: 'phase', id: phaseId };
+  setView('diagram');
+}
+
+function jumpToState(stateName) {
+  const st = STATES[stateName];
+  if (!st) return;
+  appState.view = 'diagram';
+  if (st.phase === 'IDLE' || st.phase === 'DONE') {
+    appState.drillStack = [];
+  } else if (st.phase === 'MAMBA') {
+    appState.drillStack = ['MAMBA', st.subblock];
+  } else {
+    appState.drillStack = [st.phase];
+  }
+  appState.selected = { type: 'state', id: stateName };
+  setView('diagram');
+}
+
+function toggleSim(key) {
+  appState.sim[key] = appState.sim[key] ? 0 : 1;
+  updateSimButtons();
+  render();
+}
+
+function updateSimButtons() {
+  const map = [
+    ['tog-enc', 'enc_mode'],
+    ['tog-cas', 'cascade_mode'],
+    ['tog-pool', 'need_pool'],
+    ['tog-head', 'head_mode']
+  ];
+  map.forEach(([elId, key]) => {
+    const val = appState.sim[key];
+    const btn = document.getElementById(elId);
+    btn.textContent = `${key}=${val}`;
+    btn.className = val
+      ? 'px-2 py-1 rounded font-mono text-[11px] border transition-all bg-sky-600/25 border-sky-400 text-sky-200'
+      : 'px-2 py-1 rounded font-mono text-[11px] border transition-all bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200';
+  });
+}
+
+function setBlockConfig(val) {
+  appState.blockConfig = val;
+  renderInspector();
+}
+
+function setMemFilter(ph) {
+  appState.memFilterPhase = ph;
+  renderMemoryMap();
+}
+
+function expandAllMindmap() {
+  appState.mindmapExpanded.add('ROOT');
+  Object.keys(PHASES).forEach(k => appState.mindmapExpanded.add(k));
+  Object.keys(MAMBA_SUBBLOCKS).forEach(k => appState.mindmapExpanded.add('SB_' + k));
+  render();
+  setTimeout(fitToScreen, 20);
+}
+
+function collapseAllMindmap() {
+  appState.mindmapExpanded = new Set(['ROOT']);
+  render();
+  setTimeout(fitToScreen, 20);
+}
+
+// Search Engine
+const searchInput = document.getElementById('search-input');
+const searchResults = document.getElementById('search-results');
+const searchClear = document.getElementById('search-clear');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  searchClear.classList.toggle('hidden', !q);
+  if (!q) { searchResults.classList.add('hidden'); return; }
+
+  const matches = [];
+  Object.values(STATES).forEach(st => {
+    if (st.name.toLowerCase().includes(q) || String(st.id) === q || st.desc.toLowerCase().includes(q) || st.actions.some(a => a.toLowerCase().includes(q))) {
+      matches.push({ type: 'state', id: st.name, title: `${st.name} [${st.id}]`, sub: `${st.phase}${st.subblock ? ' > ' + st.subblock : ''}` });
+    }
+  });
+  Object.values(PHASES).forEach(ph => {
+    if (ph.name.toLowerCase().includes(q) || ph.title.toLowerCase().includes(q)) {
+      matches.push({ type: 'phase', id: ph.id, title: ph.name, sub: ph.title });
+    }
+  });
+
+  if (!matches.length) {
+    searchResults.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Không tìm thấy kết quả cho "${q}"</div>`;
+  } else {
+    searchResults.innerHTML = matches.slice(0, 15).map(m => `
+      <button onclick="${m.type === 'state' ? `jumpToState('${m.id}')` : `jumpToPhase('${m.id}')`}; clearSearch();"
+              class="w-full text-left px-3 py-2 hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors">
+        <span class="font-mono text-xs text-sky-300 font-semibold">${m.title}</span>
+        <span class="text-[10px] text-slate-400 truncate max-w-[120px]">${m.sub}</span>
+      </button>
+    `).join('');
+  }
+  searchResults.classList.remove('hidden');
+});
+
+function clearSearch() {
+  searchInput.value = '';
+  searchResults.classList.add('hidden');
+  searchClear.classList.add('hidden');
+}
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement !== searchInput) {
+    e.preventDefault();
+    searchInput.focus();
+  } else if (e.key === 'Escape') {
+    if (document.activeElement === searchInput) { clearSearch(); searchInput.blur(); }
+    else if (appState.view === 'diagram' && appState.drillStack.length > 0) {
+      goToBreadcrumb(appState.drillStack.length - 1);
+    }
+  }
+});
+
+// Master Render
+function render() {
+  renderBreadcrumb();
+  if (appState.view === 'diagram') {
+    if (appState.drillStack.length === 0) {
+      renderMacroDiagram();
+    } else if (appState.drillStack.length === 1 && appState.drillStack[0] === 'MAMBA') {
+      renderMambaSubblocks();
+    } else if (appState.drillStack.length === 2 && appState.drillStack[0] === 'MAMBA') {
+      const sb = MAMBA_SUBBLOCKS[appState.drillStack[1]];
+      renderStateLevelDiagram(sb.states, 'MAMBA');
+    } else {
+      const ph = PHASES[appState.drillStack[0]];
+      renderStateLevelDiagram(ph.states, ph.colorKey);
+    }
+  } else if (appState.view === 'mindmap') {
+    renderMindmap();
+  } else if (appState.view === 'memmap') {
+    renderMemoryMap();
+  }
+  renderInspector();
+}
+
+// Initialize
+window.onload = () => {
+  updateSimButtons();
+  setView('diagram');
+};
+</script>
+</body>
+</html>
